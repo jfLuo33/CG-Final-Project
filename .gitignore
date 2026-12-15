@@ -1,0 +1,14 @@
+/build*/
+/out/
+/.vs/
+/downloads/
+/imgui.ini
+*.ppm
+*.png
+!assets/*.png
+/*.jpg
+/check.txt
+campus-error.log
+/frames/
+*.mp4
+/benchmark.csv
