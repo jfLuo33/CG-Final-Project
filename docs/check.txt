@@ -1,7 +1,8 @@
 NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2 | 3.3.0 NVIDIA 617.71
-32 buildings, 802 trees
+32 buildings, 810 trees
 Camera: arrows, elevation, boost, diagonal, look, wall traversal, map and tour takeover PASS
 8 stations / 12 headings PASS
 32/32 IDs picked, background cleared
-539349 pixels differ by more than 10 red levels
+560562 pixels differ by more than 10 red levels
+10 photo-reference viewpoints PASS
 PASS

@@ -125,10 +125,11 @@ struct Mesh {
         vec3 top=p+xyz(side(dir)*tilt,height);
         quad(p-right,p+right,top+right,top-right,tint,Foliage);
     }
-    void sign(vec2 center,vec2 u,float y,const std::string& text,float height) {
+    void sign(vec2 center,vec2 u,float y,const std::string& text,float height,
+              vec3 board={.035f,.23f,.20f},vec3 ink=ivory) {
         auto* font=ImGui::GetIO().Fonts->Fonts.back();
         float width=font->CalcTextSizeA(height,1000,0,text.c_str()).x;
-        box(center,u,width+height,.18f,y-height*.23f,y+height*1.23f,{.035f,.23f,.20f});
+        box(center,u,width+height,.18f,y-height*.23f,y+height*1.23f,board);
         vec2 origin=center+side(u)*.106f-u*(width*.5f);
         const char* ptr=text.c_str();
         while (*ptr) {
@@ -139,10 +140,10 @@ struct Mesh {
             vec2 a=origin+u*(s*glyph->X0),b=origin+u*(s*glyph->X1);
             float top=y+height-glyph->Y0*s,bottom=y+height-glyph->Y1*s;
             vec3 n=xyz(side(u),0);
-            Vertex tl{xyz(a,top),n,ivory,{glyph->U0,glyph->V0},Letter};
-            Vertex tr{xyz(b,top),n,ivory,{glyph->U1,glyph->V0},Letter};
-            Vertex bl{xyz(a,bottom),n,ivory,{glyph->U0,glyph->V1},Letter};
-            Vertex br{xyz(b,bottom),n,ivory,{glyph->U1,glyph->V1},Letter};
+            Vertex tl{xyz(a,top),n,ink,{glyph->U0,glyph->V0},Letter};
+            Vertex tr{xyz(b,top),n,ink,{glyph->U1,glyph->V0},Letter};
+            Vertex bl{xyz(a,bottom),n,ink,{glyph->U0,glyph->V1},Letter};
+            Vertex br{xyz(b,bottom),n,ink,{glyph->U1,glyph->V1},Letter};
             data.insert(data.end(),{bl,br,tr,bl,tr,tl});
             origin+=u*(glyph->AdvanceX*s);
         }
@@ -178,7 +179,13 @@ struct Mesh {
         pipe(point(.34f,1.05f,-.27f),point(.34f,1.05f,.27f),.022f,rubber);
         pipe(seat,point(-.17f,.9f),.022f,metal);
         box(p-u*.17f,u,.24f,.15f,.924f,.99f,rubber);
-        box(p+u*.575f,u,.32f,.345f,.82f,1.02f,{.22f,.24f,.24f});
+        box(p+u*.575f,u,.32f,.345f,.82f,1.02f,paint);
+        box(p+u*.575f,u,.28f,.312f,1.02f,1.034f,rubber);
+        box(p-u*.30f,u,.68f,.092f,.3f,.42f,paint);
+        for (int j=0;j<10;++j) {
+            auto guard=[&](int k){return point(-.52f+.37f*cosf(k*pi/10),.34f+.37f*sinf(k*pi/10));};
+            pipe(guard(j),guard(j+1),.042f,paint);
+        }
     }
     void wing(vec2 p,vec2 axis,float w,float d,int levels,vec3 wall,bool detail) {
         const float h=levels*3.3f+0.5f;
@@ -220,46 +227,10 @@ struct Mesh {
         box(p+axis*(w*.28f),axis,5.2f,d*.65f,h+2.3f,h+2.55f,stone);
     }
 
-    void hall(const Building& b,bool detail) {
-        Path shape=b.id=="M11" ?
-            trace({{1332,970},{1360,941},{1397,938},{1397,942},{1416,941},{1418,959},
-                   {1385,965},{1377,972},{1364,970},{1347,984},{1339,983}}):
-            trace({{1366,1016},{1370,1012},{1412,998},{1416,1000},{1420,1066},
-                   {1414,1069},{1408,1066},{1367,1023}});
-        float height=b.floors*4.6f;
-        fill(shape,height,stone,Roof);
-        vec2 c(0);
-        for (auto v:shape) c+=v;
-        c/=float(shape.size());
-        for (size_t i=0;i<shape.size();++i) {
-            vec2 a=shape[i],d=shape[(i+1)%shape.size()];
-            float width=glm::length(d-a);
-            vec2 u=(a-d)/width, mid=(a+d)*.5f;
-            int bays=std::max(1,int(width/3.6f));
-            panel(d,a,.05f,height,clay,Windows,{float(bays),3});
-            for (int k=1;k<=3;++k) {
-                float y=k*4.6f;
-                box(mid,u,width+.45f,1.25f,y-.5f,y+.08f,ivory);
-            }
-            if (!detail) continue;
-            for (int k=0;k<bays;++k)
-                box(d+u*(width*k/bays),u,.5f,.92f,0,height,ivory);
-            if (b.id=="M11" ? (i==5 || i==8 || i==0) : (i==1 || i==3 || i==6)) {
-                vec2 v=side(u);
-                box(mid+v*.35f,u,10,.6f,.1f,3.8f,window,Glass);
-                box(mid+v*2.f,u,13,5.2f,3.7f,4.04f,clay);
-                sign(mid+v*4.58f,u,3.92f,b.id=="M11"?"明德园  学生食堂":"至善园  学生食堂",.89f);
-                for (int k:{-1,1}) box(mid+v*4.f+u*(5.f*k),u,.52f,.52f,0,3.8f,stone);
-                for (int j=0;j<3;++j) rect(mid+v*(4.5f+j*.55f),u,12,.55f,.24f-.04f*j,ivory);
-            }
-        }
-        box(c,b.axis,18,12,height,height+2.6f,stone);
-        box(c,b.axis,19,13,height+2.6f,height+3,ivory);
-        for (int i=-2;i<=2;++i)
-            box(c+b.axis*(i*3.f),b.axis,2.5f,9,height+3,height+3.2f,window);
-    }
+    #include "landmarks.inl"
     void building(const Building& b,bool high) {
         if (b.kind=="hall") { hall(b,high); return; }
+        if (b.id=="Z1" || b.id=="Z2" || b.id=="Z4") { zhishan(b,high); return; }
         float w=b.width,d=b.depth;
         vec3 brick=b.id[0]=='Z'?vec3(.86f,.54f,.35f):vec3(.81f,.46f,.30f);
         if (b.kind=="dorm" || b.kind=="residence") {
@@ -358,7 +329,8 @@ Scene::Scene():buildings(loadBuildings()) {
                     mesh.box(a+u*t+v*(width*.5f+.09f),u,2.57f,.23f,.045f,.19f,stone,Plaster);
                 for (float t=14;t<length-9;t+=35) {
                     vec2 p=a+u*t+v*(width*.5f+1.7f);
-                    if (clear(p,1.5f)) mesh.bench(p,u*edge);
+                    if (clear(p,1.5f) && glm::distance(p,mapPoint(1429,1094))>36.f &&
+                        glm::distance(p,mapPoint(1481,989))>14.f) mesh.bench(p,u*edge);
                 }
             }
         }
@@ -384,17 +356,31 @@ Scene::Scene():buildings(loadBuildings()) {
     street(trace({{1429,1094},{1340,1169}}),5);
     street(trace({{1162,983},{1245,898}}),5);
     street(trace({{1209,1036},{1290,952}}),5);
+    constexpr vec3 terracotta=Mesh::terracotta;
     vec2 circle=mapPoint(1429,1094);
-    mesh.disc(circle,34,.118f,ivory,Paving,64);
-    mesh.disc(circle,31,.13f,asphalt,Asphalt,64);
-    mesh.disc(circle,23,.16f,ivory,Paving,64);
-    mesh.disc(circle,20,.19f,green,Grass,64);
-    mesh.disc(circle,9,.23f,stone,Paving);
-    for (int i=0;i<36;++i) {
-        float a=i*pi/18;
-        mesh.box(circle+direction(a)*5.6f,side(direction(a)),1.02f,.52f,.2f,.84f,stone,Plaster);
-        mesh.branch(xyz(circle+direction(a)*4.8f,.46f),side(direction(a)),2.6f,1.2f,green,.4f);
+    mesh.disc(circle,35,.128f,terracotta,WalkBrick,96);
+    mesh.disc(circle,31,.14f,asphalt,Asphalt,96);
+    mesh.disc(circle,23,.19f,terracotta,WalkBrick,96);
+    mesh.disc(circle,20,.21f,green,Grass,96);
+    mesh.rect(circle,east,40,2.2f,.225f,terracotta,WalkBrick);
+    for (int i=0;i<112;++i) {
+        float a=i*2*pi/112;
+        vec2 axis=side(direction(a));
+        mesh.box(circle+direction(a)*22.96f,axis,1.29f,.26f,.14f,.31f,stone,Plaster);
+        if(i>1 && i<13) {
+            vec2 p=circle+direction(a)*34.6f;
+            mesh.box(p,axis,1.97f,1.18f,0,1.05f,terracotta,StripTile);
+            mesh.branch(xyz(p,.88f),axis,2.84f,.75f,green,.11f);
+        }
     }
+    mesh.bench(circle+vec2(19.54f,4),side(east));
+    mesh.bench(circle+vec2(19.54f,-4),side(east));
+    mesh.box(circle+vec2(20.12f,-1.5f),east,.32f,.45f,.18f,2.45f,{.33f,.63f,.78f});
+    mesh.box(circle+vec2(20.12f,-1.5f),east,.41f,.5f,2.45f,2.54f,ivory);
+    vec2 hydrant=circle+vec2(32.5f,3.2f);
+    mesh.limb(xyz(hydrant,.14f),xyz(hydrant,.8f),.113f,.091f,12,Plain,clay);
+    mesh.limb(xyz(hydrant,.75f),xyz(hydrant,.87f),.14f,.065f,12,Plain,clay);
+    mesh.limb(xyz(hydrant-vec2(0,.2f),.61f),xyz(hydrant+vec2(0,.2f),.61f),.073f,.073f,10,Plain,clay);
     // Footpaths, plaza aprons and road furniture.
     for (const auto& b:buildings) {
         if (b.kind=="hall") continue;
@@ -403,7 +389,9 @@ Scene::Scene():buildings(loadBuildings()) {
         mesh.rect(front+side(b.axis)*4.f,b.axis,5,8,.035f,ivory,Paving);
     }
     mesh.fill(trace({{1322,970},{1357,935},{1419,932},{1420,962},{1343,991}}),.03f,stone,Paving);
-    mesh.fill(trace({{1356,1013},{1414,989},{1422,1074},{1409,1076}}),.03f,stone,Paving);
+    mesh.fill(trace({{1356,1013},{1366,1002},{1414,989},{1422,1074},{1409,1076}}),.03f,stone,Paving);
+    mesh.rect(mapPoint(1390,1002),direction(-.32f),51.f,17.f,.034f,stone,Paving);
+    mesh.rect(mapPoint(1481,989),direction(1.48f),25.f,14.f,.052f,stone,Paving);
     mesh.road(trace({{1260,1090},{1309,1055},{1355,1025}}),4,.04f,ivory,Paving);
     mesh.road(trace({{1308,1070},{1353,1105},{1394,1156}}),3.8f,.045f,ivory,Paving);
     for (auto p:{mapPoint(1388,1070),mapPoint(1372,820),mapPoint(1417,980),
@@ -416,7 +404,7 @@ Scene::Scene():buildings(loadBuildings()) {
             vec2 start=path[i-1],end=path[i],u=glm::normalize(end-start);
             for (float t=11;t<glm::distance(start,end)-6;t+=32) {
                 vec2 p=start+u*t+side(u)*(k<2?8.6f:5.6f);
-                if (!clear(p,1)) continue;
+                if (!clear(p,1) || glm::distance(p,circle)<35 || glm::distance(p,mapPoint(1481,989))<16) continue;
                 mesh.box(p,u,.2f,.2f,0,5.3f,window);
                 mesh.box(p-side(u)*.7f,u,.3f,1.6f,5.2f,5.4f,window);
                 mesh.box(p-side(u)*1.3f,u,.65f,1.4f,5,5.24f,ivory);
@@ -459,18 +447,46 @@ Scene::Scene():buildings(loadBuildings()) {
     rack(mapPoint(1458,1082),-5,6);
     rack(mapPoint(1371.5f,876),84,6);
     rack(mapPoint(1382.5f,865),84,4);
+    rack(mapPoint(1430,1035),85,8);
+    rack(mapPoint(1405,1071),-25,6);
+    rack(mapPoint(1478,994),82,5);
+    rack(mapPoint(1447,1083),62,8);
+    rack(mapPoint(1445,1079),52,8);
+    rack(mapPoint(1483,993),84,7);
+    rack(mapPoint(1478,983),82,6);
+    rack(mapPoint(1421,1045),86,10);
+    rack(mapPoint(1398,1058),46,12);
+    for(int i=0;i<11;++i) {
+        float a=.36f+i*.036f;
+        int start=mesh.size();
+        vec2 q=circle+direction(a)*33.1f;
+        mesh.bike(q,-direction(a+.32f),{.01f,.69f,.60f});
+        Object o;
+        o.center=xyz(q,.8f);
+        o.radius=2;
+        o.high=mesh.since(start);
+        objects.push_back(o);
+    }
+    rack(mapPoint(1447,1105),122,8);
+    rack(mapPoint(1443,1109),140,7);
     Crown full, reduced=full;
     reduced.simplify(20);
     if (reduced.faces.size()!=20) throw std::runtime_error("Crown simplification failed");
     std::mt19937 rng(42);
     auto random=[&]{ return std::generate_canonical<float,24>(rng); };
-    auto plant=[&](vec2 p,float h) {
+    auto plant=[&](vec2 p,float h,bool surveyed=false) {
+        if (!surveyed) {
         if (!inside(p,boundary) || !clear(p,4.f) || glm::length(p-circle)<11) return;
         for (size_t i=0;i<roads.size();++i)
             if (distanceTo(p,roads[i])<(i<2?9.f:5.8f)) return;
+        }
         vec3 tint=glm::mix(vec3(.55f,.76f,.56f),vec3(1.30f,1.05f,.65f),random());
         float rotation=random()*pi*2;
         if (random()<.04f) tint={2.3f,.68f,.47f};
+        // Entrance setback and clear pedestrian paths at the surveyed sites.
+        if (!surveyed && (glm::distance(p,mapPoint(1414,1071))<18 ||
+            glm::distance(p,mapPoint(1326,982))<13 ||
+            glm::distance(p,mapPoint(1481,989))<12)) return;
         Object tree;
         tree.center=xyz(p,h*.57f);
         tree.radius=h;
@@ -522,6 +538,11 @@ Scene::Scene():buildings(loadBuildings()) {
                 for (float sideSign:{-1.f,1.f}) plant(a+u*j+side(u)*sideSign*10.4f,8+random()*5);
         }
     }
+    // Keep the central grove on the island side of the path.
+    for(int j=0;j<2;++j) for(int k=-2;k<=2;++k) {
+        vec2 p=circle+vec2(k*6.4f,j==0?-8.f:7.4f);
+        if(glm::length(p-circle)>11) plant(p,13.5f+.6f*k);
+    }
     // The perimeter road is clockwise. Its outer verge softens the skyline at eye level.
     const auto& ring=roads.front();
     for (size_t i=1;i<ring.size();++i) {
@@ -529,5 +550,11 @@ Scene::Scene():buildings(loadBuildings()) {
         for (float j=3;j<glm::distance(a,b);j+=8.5f)
             plant(a+u*j-side(u)*9.2f,9+random()*5);
     }
+    // Reference trees at the edge of the photographed entrances and central island.
+    for (vec2 q:{vec2(11,8),vec2(-8,4),vec2(-2,-7),vec2(4,-9),vec2(14,-8)})
+        plant(circle+q,14.f+.24f*q.x,true);
+    for (auto p: {mapPoint(1329,990),mapPoint(1321,978),mapPoint(1383,972),
+                  mapPoint(1406,970),mapPoint(1402,1074),mapPoint(1399,996),mapPoint(1376,1001)})
+        plant(p,13.6f,true);
 }
 } // namespace campus

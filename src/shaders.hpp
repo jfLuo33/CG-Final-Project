@@ -102,7 +102,34 @@ void main() {
         }
     } else if (kind==12) {
         if (texture(letters,tex).r<.35) discard;
-        col=vec3(.98,.93,.77);
+        col=pow(base,vec3(2.2))*1.25;
+    } else if(kind==13 || kind==14 || kind==17) {
+        vec2 uv=kind==17 ? world.xz : flatUv;
+        vec2 unit=kind==17 ? vec2(.225,.11) : kind==13 ? vec2(.067) : vec2(.186,.06);
+        vec2 tile=uv/unit;
+        if(kind==17) tile.x+=.5*mod(floor(tile.y),2.);
+        float grout=max(grid(tile.x,.003/unit.x),grid(tile.y,.003/unit.y));
+        vec3 grainColor=textured(4,uv/3.7,T,B,.28,N);
+        float speck=textureLod(grain,(floor(tile)+.5)/256.,0.).r;
+        float fade=1.-smoothstep(9.,45.,dist);
+        col*= (.84+.68*grainColor.r)*(.93+fade*.14*(speck-.5));
+        col=mix(col,vec3(.135,.125,.12),grout*.44*(1.-smoothstep(.17,.70,max(fwidth(tile.x),fwidth(tile.y)))));
+        rough=kind==17?.84:.48;
+        ao=.71+.29*smoothstep(.0,1.3,world.y);
+    } else if (kind==15) {
+        float bars=max(grid(tex.x,.018),grid(tex.y,.025));
+        float pane=textureLod(grain,(floor(tex)+.5)/256.,0.).r;
+        vec2 projected=tex-vec2(dot(V,T),V.y)*.49/max(.35,dot(V,N));
+        float shadeBand=.65+.35*smoothstep(.0,.46,fract(projected.y*.5));
+        float curtains=mix(.5,1.,smoothstep(.18,.3,pane));
+        vec3 back=mix(vec3(.38,.38,.33),col*.51,curtains)*shadeBand;
+        back*=1.-.4*grid(projected.x*.5,.045);
+        back+=vec3(.27,.21,.16)*grid(projected.y*.38,.009)*step(.57,pane);
+        vec3 reflected=textureLod(panorama,skyUV(reflect(-V,N)),2.).rgb;
+        col=mix(back+min(reflected,vec3(1.5))*.045,vec3(.022,.065,.053),bars);
+        rough=mix(.21,.59,bars);
+    } else if (kind==16) {
+        rough=.26;
     } else if (kind==4 || kind==7) {
         vec2 f=fract(tex);
         float framing=max(grid(tex.x*3.,.021),grid(tex.y*2.,.017));

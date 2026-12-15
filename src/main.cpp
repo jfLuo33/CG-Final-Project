@@ -42,6 +42,25 @@ void App::jump(int index) {
     auto streetView=[&](vec2 position,vec2 look) {
         camera={xyz(position,2.25f),xyz(look,6.7f)};
     };
+    // Street-level reference views. P cycles across them without touching the photo files.
+    if (index>=7 && index<=16) {
+        struct View {vec2 eye,aim; float height,focus,fov;};
+        static const View locations[]={
+            {{1479.35f,988.5f},{1488,987.9f},1.74f,8.2f,78.f},
+            {{1414,1084},{1414,1064},1.65f,8.9f,46.f},
+            {{1322,983},{1335.5f,976.5f},1.65f,8.9f,55.f},
+            {{1484.2f,988.9f},{1474,990},1.7f,8.7f,79.f},
+            {{1492,986},{1513,987},11.4f,9.15f,68.f},
+            {{1422.4f,1030.1f},{1431,1034},1.62f,2.44f,69.f},
+            {{1427.4f,1046},{1418,1038},1.67f,6.45f,57.f},
+            {{1381,990},{1391,1005},1.8f,6.75f,51.f},
+            {{1390,982},{1398,960},1.65f,5.1f,50.f},
+            {{1451.8f,1100},{1429,1094},1.7f,3.7f,56.f}
+        };
+        auto v=locations[index-7];
+        camera={xyz(mapPoint(v.eye.x,v.eye.y),v.height),xyz(mapPoint(v.aim.x,v.aim.y),v.focus),false,v.fov};
+        return;
+    }
     switch (index) {
         case 1: streetView(mapPoint(1376,853),mapPoint(1383,914)); break;
         case 2: streetView(mapPoint(1252,911),mapPoint(1201,960)); break;
@@ -137,7 +156,8 @@ void input(GLFWwindow* window,App& app,float dt) {
         else glfwSetWindowShouldClose(window,1);
         return;
     }
-    for (int k=0;k<=6;++k)
+    if (pressed(ImGuiKey_P)) app.jump(app.preset>=7 && app.preset<16?app.preset+1:7);
+    for (int k=0;k<=9;++k)
         if (pressed(ImGuiKey(ImGuiKey_0+k))) app.jump(k);
     if (pressed(ImGuiKey_H)) app.showHud=!app.showHud;
     if (pressed(ImGuiKey_B)) app.shadows=!app.shadows;
@@ -307,6 +327,18 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
     shot("canteen.png");
     app.camera={xyz(mapPoint(1322,961),2.1f),xyz(mapPoint(1370,946),7.f)};
     shot("avenue.png");
+    int index=7;
+    for (auto name:{"z1.png","third-south.png","fifth-stairs.png","z2.png","courtyard.png","shops.png","third-east.png","third-north.png","fifth-terrace.png","island.png"}) {
+        app.jump(index++);
+        const auto rgb=shot(name);
+        unsigned lo=255,hi=0;
+        for (size_t i=0;i<rgb.size();i+=21) {
+            lo=std::min(lo,unsigned(rgb[i]));
+            hi=std::max(hi,unsigned(rgb[i]));
+        }
+        ensure(hi-lo>70,"Low contrast at "+std::string(name));
+    }
+    report<<"10 photo-reference viewpoints PASS\n";
     app.showHud=true;
     app.selected=11;
     app.focus(scene.buildings[10]);
@@ -369,7 +401,7 @@ void run(const std::string& mode) {
     Scene scene;
     Renderer renderer(scene);
     App app;
-    app.jump(4);
+    app.jump(live?7:4);
     app.live=live;
     int w,h;
     glfwGetFramebufferSize(window,&w,&h);

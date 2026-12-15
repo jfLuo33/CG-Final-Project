@@ -231,6 +231,8 @@ void initHud(bool exporting) {
     chars.AddText("明德园格致园至善园慎思园学生第一二三四五食堂活动中心保健站公寓宿舍号楼");
     for (auto& v:viewpoints) {chars.AddText(v.location); chars.AddText(v.task);}
     chars.AddText("实拍点位图站在圆点附近的人行道沿箭头拍双箭头要转身再拍楼号以现场为准站位可微调现场清单手机×横拍原图可补拍楼牌栏杆和地面细节避开人脸和车牌点红色编号预览返回自由飞行方向键转向解锁鼠标穿楼加速减速控制基础照片");
+    chars.AddText("中山大学东校园第三五食堂至善学生活动中心一二三楼中大逸仙泉校园文印中心铭记优果自选水果现打果汁专业洗衣修补衣服修鞋小铺实拍对照入口内院花坛底商街南塔楼正门环岛按切换视角①②号");
+    chars.AddText("沿街商铺露台");
     chars.BuildRanges(&ranges);
     const char* regular="C:/Windows/Fonts/msyh.ttc";
     const char* heavy="C:/Windows/Fonts/msyhbd.ttc";
@@ -263,8 +265,11 @@ void drawHud(const Scene& scene,App& app) {
     panel("identity",22,22,263,84);
     auto* d=ImGui::GetWindowDrawList();
     d->AddRectFilled({38,41},{43,84},teal,2);
-    label(d,{56,36},"东校园生活区",ink,26,bold);
-    label(d,{57,70},app.mouseLook?"自由飞行    ·    Esc 解锁鼠标":(app.touring || app.camera.plan)?
+    static const char* sites[]={"至善园 1 号入口","三饭 · 南塔","五饭 · 正门","至善园 2 号入口","至善园 · 内院",
+        "至善园 4 号底商","三饭 · 东门","三饭 · 北门","五饭 · 露台","中心花坛"};
+    bool comparing=app.preset>=7 && app.preset<=16 && !app.touring;
+    label(d,{56,36},comparing?sites[app.preset-7]:"东校园生活区",ink,24,bold);
+    label(d,{57,70},comparing?"实拍对照    ·    P 切换视角":app.mouseLook?"自由飞行    ·    Esc 解锁鼠标":(app.touring || app.camera.plan)?
         "中山大学   /   广州校区   ·   四园":"自由飞行    ·    F 锁定鼠标",muted,15);
     ImGui::End();
     if (app.touring) {
@@ -323,7 +328,7 @@ void drawHud(const Scene& scene,App& app) {
         d=ImGui::GetWindowDrawList();
         label(d,{38,h-111},"方向键移动    右键转向",ink,15);
         label(d,{38,h-86},"Q 下降   E 上升   Shift 加速",ink,15);
-        label(d,{38,h-61},"左键选楼     6 拍摄点",muted,15);
+        label(d,{38,h-61},"P 实拍对照     6 拍摄点",muted,15);
         ImGui::End();
         char stats[100];
         if (app.live) std::snprintf(stats,sizeof(stats),"%.0f FPS   /   %.1f 万三角形",io.Framerate,app.triangles/10000.f);

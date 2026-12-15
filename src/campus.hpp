@@ -28,7 +28,7 @@ struct Building {
     bool contains(vec2 position, float margin) const;
 };
 
-enum Material { Plain, Grass, Asphalt, Paving, Windows, Brick, Roof, Glass, Foliage, Bark, Dorm, Plaster, Letter };
+enum Material { Plain, Grass, Asphalt, Paving, Windows, Brick, Roof, Glass, Foliage, Bark, Dorm, Plaster, Letter, Mosaic, StripTile, GreenPane, Steel, WalkBrick };
 struct Vertex {
     vec3 pos, normal, color;
     vec2 uv;
