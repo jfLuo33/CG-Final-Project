@@ -3,6 +3,7 @@
 #include <windows.h>
 #endif
 #include "campus.hpp"
+#include "viewpoints.hpp"
 #include <glad/gl.h>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -31,10 +32,11 @@ mat4 Camera::viewProjection(float aspect) const {
     }
     // At aerial distance a ground-level near plane wastes depth precision on empty air.
     float nearPlane=glm::clamp(eye.y-40.f,.32f,170.f);
-    return glm::perspective(glm::radians(49.f),aspect,nearPlane,3500.f)*view;
+    return glm::perspective(glm::radians(verticalFov),aspect,nearPlane,3500.f)*view;
 }
 void App::jump(int index) {
     preset=index;
+    station=-1; reverse=false; mouseLook=false;
     touring=false;
     selected=0;
     auto streetView=[&](vec2 position,vec2 look) {
@@ -45,6 +47,7 @@ void App::jump(int index) {
         case 2: streetView(mapPoint(1252,911),mapPoint(1201,960)); break;
         case 3: streetView(mapPoint(1360,1123),mapPoint(1395,1155)); break;
         case 4: streetView(mapPoint(1495,1089),mapPoint(1428,1075)); break;
+        case 6: showHud=true; [[fallthrough]];
         case 5: camera={{-21,860,11},{-21,0,11},true}; break;
         default: camera={{-432,494,366},{22,0,34}}; break;
     }
@@ -52,6 +55,7 @@ void App::jump(int index) {
 void App::focus(const Building& b) {
     touring=false;
     preset=-1;
+    station=-1;
     float d=std::max(b.width,b.depth);
     camera={xyz(b.point(-.42f*d,1.08f*d),d*.5f+13),xyz(b.center,9)};
 }
@@ -85,77 +89,105 @@ void App::tour(float phase) {
 namespace {
 float wheel=0;
 void scroll(GLFWwindow*,double,double y) { wheel+=float(y); }
-bool held(GLFWwindow* window,int key) { return glfwGetKey(window,key)==GLFW_PRESS; }
-void input(GLFWwindow* window,App& app,const Scene& scene,float dt) {
-    auto& io=ImGui::GetIO();
-    if (io.WantCaptureKeyboard) return;
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
-        if (app.selected) app.selected=0;
-        else if (app.touring) app.jump(0);
-        else glfwSetWindowShouldClose(window,1);
+// Decode the same key state in live flight and in the deterministic movement tests.
+template<class Held>
+void fly(App& app,Held held,float dt,vec2 mouse,float scrollAmount) {
+    auto axis=[&](int a,int b){return float(held(a))-float(held(b));};
+    vec3 motion{
+        float(held(GLFW_KEY_RIGHT)||held(GLFW_KEY_D))-float(held(GLFW_KEY_LEFT)||held(GLFW_KEY_A)),
+        axis(GLFW_KEY_E,GLFW_KEY_Q),
+        float(held(GLFW_KEY_UP)||held(GLFW_KEY_W))-float(held(GLFW_KEY_DOWN)||held(GLFW_KEY_S))};
+    vec2 turn=mouse*.0031f+vec2(axis(GLFW_KEY_O,GLFW_KEY_U),axis(GLFW_KEY_K,GLFW_KEY_I))*dt*1.65f;
+    bool moving=glm::length(motion)>0;
+    if (!moving && turn==vec2(0) && !scrollAmount) return;
+    auto& cam=app.camera;
+    if (cam.plan) {
+        if (!moving) return;
+        app.jump(0);
     }
-    for (int k=0;k<=5;++k)
-        if (ImGui::IsKeyPressed(ImGuiKey(ImGuiKey_0+k))) app.jump(k);
-    if (ImGui::IsKeyPressed(ImGuiKey_H)) app.showHud=!app.showHud;
-    if (ImGui::IsKeyPressed(ImGuiKey_L)) app.lod=!app.lod;
-    if (ImGui::IsKeyPressed(ImGuiKey_B)) app.shadows=!app.shadows;
-    if (ImGui::IsKeyPressed(ImGuiKey_Space)) {
+    app.touring=false;
+    app.station=-1;
+    app.preset=-1;
+    vec3 look=glm::normalize(cam.target-cam.eye);
+    float yaw=atan2f(look.z,look.x)+turn.x;
+    float pitch=glm::clamp(asinf(glm::clamp(look.y,-1.f,1.f))-turn.y,-1.54f,1.54f);
+    look={cosf(yaw)*cosf(pitch),sinf(pitch),sinf(yaw)*cosf(pitch)};
+    vec3 up(0,1,0),right=glm::normalize(glm::cross(look,up));
+    float speed=glm::clamp(cam.eye.y*.53f,app.speed,135.f);
+    if (held(GLFW_KEY_LEFT_SHIFT)||held(GLFW_KEY_RIGHT_SHIFT)) speed*=4.f;
+    if (held(GLFW_KEY_LEFT_CONTROL)||held(GLFW_KEY_RIGHT_CONTROL)) speed*=.22f;
+    vec3 delta=right*motion.x+up*motion.y+look*motion.z;
+    cam.eye+=delta/std::max(1.f,glm::length(delta))*speed*dt+look*(scrollAmount*speed*.35f);
+    cam.eye.y=glm::clamp(cam.eye.y,.4f,1250.f);
+    cam.target=cam.eye+look*10.f;
+}
+void input(GLFWwindow* window,App& app,float dt) {
+    auto& io=ImGui::GetIO();
+    float amount=wheel;
+    wheel=0;
+    if (!glfwGetWindowAttrib(window,GLFW_FOCUSED)) { app.mouseLook=false; return; }
+    if (io.WantCaptureKeyboard && !app.mouseLook) return;
+    auto pressed=[](ImGuiKey k){return ImGui::IsKeyPressed(k,false);};
+    if (pressed(ImGuiKey_Escape)) {
+        if (app.mouseLook) app.mouseLook=false;
+        else if (app.selected) app.selected=0;
+        else if (app.touring) app.jump(0);
+        else if (app.station>=0) app.jump(6);
+        else if (app.preset==6) app.jump(4);
+        else glfwSetWindowShouldClose(window,1);
+        return;
+    }
+    for (int k=0;k<=6;++k)
+        if (pressed(ImGuiKey(ImGuiKey_0+k))) app.jump(k);
+    if (pressed(ImGuiKey_H)) app.showHud=!app.showHud;
+    if (pressed(ImGuiKey_B)) app.shadows=!app.shadows;
+    if (pressed(ImGuiKey_L)) app.lod=!app.lod;
+    if (pressed(ImGuiKey_R) && app.station>=0 && viewpoints[app.station].reverse)
+        enterViewpoint(app,app.station,!app.reverse);
+    if (pressed(ImGuiKey_Space)) {
         if (app.touring) app.jump(0);
-        else { app.touring=true; app.time=0; app.selected=0; }
+        else { app.touring=true; app.time=0; app.selected=0; app.station=-1; app.mouseLook=false; }
+    }
+    if (pressed(ImGuiKey_F)) {
+        if (app.camera.plan) app.jump(0);
+        app.mouseLook=!app.mouseLook;
+        app.touring=false;
+        app.preset=-1;
     }
     if (app.touring) {
         app.time=std::fmod(app.time+dt,39.f);
         app.tour(app.time/39.f);
-        wheel=0;
-        return;
     }
-    Camera& cam=app.camera;
-    if (io.WantCaptureMouse) { wheel=0; return; }
-    if (cam.plan) { wheel=0; return; }
-    vec3 look=glm::normalize(cam.target-cam.eye);
-    if (ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
-        float yaw=atan2f(look.z,look.x)+io.MouseDelta.x*.0045f;
-        float pitch=glm::clamp(asinf(look.y)-io.MouseDelta.y*.0045f,-1.5f,1.5f);
-        vec3 next={cosf(yaw)*cosf(pitch),sinf(pitch),sinf(yaw)*cosf(pitch)};
-        if (app.preset==0) {
-            pitch=glm::clamp(pitch,-1.48f,-.18f);
-            vec3 orbit={cosf(yaw)*cosf(pitch),sinf(pitch),sinf(yaw)*cosf(pitch)};
-            cam.eye=cam.target-orbit*glm::distance(cam.eye,cam.target);
-        } else cam.target=cam.eye+next*10.f;
-        look=glm::normalize(cam.target-cam.eye);
-    }
-    if (wheel!=0 && app.preset==0) {
-        float radius=glm::clamp(glm::distance(cam.eye,cam.target)*expf(-wheel*.12f),90.f,1550.f);
-        cam.eye=cam.target-look*radius;
-        wheel=0;
-    }
-    auto motion=[&](int positive,int negative) {
-        return float(held(window,positive))-float(held(window,negative));
-    };
-    vec3 forward=glm::normalize(vec3(look.x,0,look.z));
-    vec3 up(0,1,0);
-    vec3 delta=forward*motion(GLFW_KEY_W,GLFW_KEY_S)+glm::cross(forward,up)*motion(GLFW_KEY_D,GLFW_KEY_A)
-              +up*motion(GLFW_KEY_E,GLFW_KEY_Q);
-    float speed=(held(window,GLFW_KEY_LEFT_SHIFT)?3.f:1.f)*std::max(app.speed,cam.eye.y*.5f);
-    vec3 pos=cam.eye+delta*dt*speed+forward*wheel*3.f;
-    wheel=0;
-    pos.y=glm::clamp(pos.y,1.8f,1250.f);
-    if (pos.y<29 && !scene.clear(xz(pos),.65f)) {
-        if (cam.eye.y>=29) pos.y=29;
-        pos.x=cam.eye.x; pos.z=cam.eye.z;
-    }
-    cam.target+=pos-cam.eye;
-    cam.eye=pos;
+    // GLFW disables cursor coordinates in ImGui when the pointer is locked.
+    static double lastX=0,lastY=0;
+    double x,y;
+    glfwGetCursorPos(window,&x,&y);
+    vec2 movement(0);
+    if (app.mouseLook && glfwGetInputMode(window,GLFW_CURSOR)==GLFW_CURSOR_DISABLED)
+        movement={float(x-lastX),float(y-lastY)};
+    else if (!io.WantCaptureMouse && ImGui::IsMouseDown(ImGuiMouseButton_Right))
+        movement={io.MouseDelta.x,io.MouseDelta.y};
+    lastX=x; lastY=y;
+    fly(app,[&](int key){return glfwGetKey(window,key)==GLFW_PRESS;},dt,movement,
+        (io.WantCaptureMouse && !app.mouseLook) ? 0.f : amount);
 }
 
 void frame(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w,int h,float dt,bool live) {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
+    if (app.exporting) {
+        ImGui::GetIO().DisplaySize={float(w),float(h)};
+        ImGui::GetIO().DisplayFramebufferScale={1,1};
+    }
     ImGui::NewFrame();
     if (live) {
-        input(window,app,scene,dt);
+        input(window,app,dt);
+        int cursor=app.mouseLook?GLFW_CURSOR_DISABLED:GLFW_CURSOR_NORMAL;
+        if (glfwGetInputMode(window,GLFW_CURSOR)!=cursor)
+            glfwSetInputMode(window,GLFW_CURSOR,cursor);
         auto& io=ImGui::GetIO();
-        if (!io.WantCaptureMouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+        if (!app.mouseLook && (app.preset!=6 || app.touring) && !io.WantCaptureMouse &&
+            ImGui::IsMouseClicked(ImGuiMouseButton_Left))
             app.selected=renderer.pick(scene,app,w,h,int(io.MousePos.x*w/io.DisplaySize.x),
                                       int(io.MousePos.y*h/io.DisplaySize.y));
     }
@@ -187,6 +219,56 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
         return rgb;
     };
     ensure(scene.buildings.size()==32,"Map inventory mismatch");
+    App testFlight;
+    testFlight.jump(4);
+    auto step=[&](int key,int extra=0) {
+        vec3 from=testFlight.camera.eye;
+        fly(testFlight,[=](int k){return k==key || k==extra;},.05f,vec2(0),0.f);
+        return testFlight.camera.eye-from;
+    };
+    testFlight.camera={{0,3,10},{0,3,0}};
+    ensure(step(GLFW_KEY_UP).z<-.39f && step(GLFW_KEY_DOWN).z>.39f,"Arrow forward/back failed");
+    ensure(step(GLFW_KEY_RIGHT).x>.39f && step(GLFW_KEY_LEFT).x<-.39f,"Strafe failed");
+    ensure(step(GLFW_KEY_E).y>.39f && step(GLFW_KEY_Q).y<-.39f,"Elevation failed");
+    ensure(std::abs(glm::length(step(GLFW_KEY_UP,GLFW_KEY_LEFT))-.4f)<.002f,"Diagonal speed");
+    ensure(glm::length(step(GLFW_KEY_UP,GLFW_KEY_LEFT_SHIFT))>1.59f,"Boost failed");
+    fly(testFlight,[](int){return false;},.05f,vec2(507,-120),0);
+    auto moved=step(GLFW_KEY_UP);
+    ensure(moved.x>.3f && moved.y>.1f,"Look-relative flight");
+    const auto& b=scene.buildings.front();
+    testFlight.camera={xyz(b.point(0,b.depth*.5f+1),2),xyz(b.center,2)};
+    bool passed=false;
+    for (int i=0;i<100;++i) {
+        step(GLFW_KEY_UP);
+        passed|=b.contains(xz(testFlight.camera.eye),0);
+    }
+    ensure(passed && !b.contains(xz(testFlight.camera.eye),0),"Cannot pass through building");
+    testFlight.jump(6);
+    step(GLFW_KEY_RIGHT);
+    ensure(!testFlight.camera.plan,"Arrow takeover from map");
+    testFlight.touring=true;
+    testFlight.tour(.4f);
+    step(GLFW_KEY_UP);
+    ensure(!testFlight.touring,"Arrow takeover from tour");
+    report<<"Camera: arrows, elevation, boost, diagonal, look, wall traversal, map and tour takeover PASS\n";
+    int photos=0;
+    for (int i=0;i<int(viewpoints.size());++i) {
+        auto& site=viewpoints[i];
+        ensure(scene.clear(site.position(),.3f),"Site inside building "+std::to_string(i+1));
+        for (int j=0;j<=int(site.reverse);++j) {
+            enterViewpoint(testFlight,i,j!=0);
+            auto cam=testFlight.camera;
+            float facing=glm::dot(glm::normalize(xz(cam.target-cam.eye)),site.heading());
+            ensure((j?-facing:facing)>.999f,"Wrong photo direction");
+            ++photos;
+        }
+    }
+    ensure(photos==12,"Unexpected photo count");
+    report<<"8 stations / 12 headings PASS\n";
+    app.jump(6);
+    shot("stations.png");
+    enterViewpoint(app,1);
+    shot("photo02.png");
     app.jump(0);
     shot("overview.png");
     app.jump(5);
@@ -272,6 +354,7 @@ void run(const std::string& mode) {
     glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_SAMPLES,4);
     glfwWindowHint(GLFW_VISIBLE,live?GLFW_TRUE:GLFW_FALSE);
+    bool guide=mode=="--map";
     auto* window=glfwCreateWindow(1440,900,"East Campus | SYSU",nullptr,nullptr);
     ensure(window,"OpenGL 3.3 context unavailable");
     glfwMakeContextCurrent(window);
@@ -279,7 +362,7 @@ void run(const std::string& mode) {
     ensure(gladLoadGL((GLADloadfunc)glfwGetProcAddress)!=0,"Failed to load GL");
     glfwSetScrollCallback(window,scroll);
     ImGui::CreateContext();
-    initHud();
+    initHud(guide);
     ImGui_ImplGlfw_InitForOpenGL(window,true);
     ImGui_ImplOpenGL3_Init("#version 330 core");
     stbi_flip_vertically_on_write(1);
@@ -290,7 +373,29 @@ void run(const std::string& mode) {
     app.live=live;
     int w,h;
     glfwGetFramebufferSize(window,&w,&h);
-    if (mode=="--check") runChecks(window,renderer,scene,app,w,h);
+    if (guide) {
+        app.jump(6);
+        app.exporting=true;
+        app.camera.eye.z=app.camera.target.z=93.f;
+        // A hidden window can still be clamped to the desktop work area.
+        w=1800; h=2500;
+        GLuint rgbBuffer=0;
+        glGenRenderbuffers(1,&rgbBuffer);
+        glBindRenderbuffer(GL_RENDERBUFFER,rgbBuffer);
+        glRenderbufferStorage(GL_RENDERBUFFER,GL_RGBA8,w,h);
+        glGenFramebuffers(1,&renderer.outputFbo);
+        glBindFramebuffer(GL_FRAMEBUFFER,renderer.outputFbo);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_RENDERBUFFER,rgbBuffer);
+        ensure(glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE,"Field guide target");
+        frame(window,renderer,scene,app,w,h,0,false);
+        auto rgb=pixels(w,h);
+        ensure(stbi_write_png("Photo-Map.png",w,h,3,rgb.data(),w*3)!=0,"Cannot write field guide");
+        ensure(stbi_write_jpg("Photo-Map.jpg",w,h,3,rgb.data(),95)!=0,"Cannot write phone map");
+        glBindFramebuffer(GL_FRAMEBUFFER,0);
+        glDeleteFramebuffers(1,&renderer.outputFbo);
+        glDeleteRenderbuffers(1,&rgbBuffer);
+        ensure(glGetError()==GL_NO_ERROR,"Map render error");
+    } else if (mode=="--check") runChecks(window,renderer,scene,app,w,h);
     else if (mode=="--frames") {
         std::filesystem::create_directories("frames");
         app.showHud=false;
@@ -329,7 +434,7 @@ void run(const std::string& mode) {
             last=now;
             glfwSwapBuffers(window);
         }
-    } else throw std::runtime_error("Expected --check or --frames");
+    } else throw std::runtime_error("Expected --check, --map or --frames");
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

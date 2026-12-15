@@ -59,6 +59,7 @@ struct Scene {
 struct Camera {
     vec3 eye, target;
     bool plan = false;
+    float verticalFov = 49.f;
     mat4 viewProjection(float aspect) const;
 };
 struct App {
@@ -67,13 +68,16 @@ struct App {
     bool touring = false, showHud = true, live = true;
     float time = 0, sun = 0.30f;
     Camera camera;
-    float speed = 4.2f;
+    float speed = 8.f;
+    int station = -1;
+    bool reverse = false, mouseLook = false, exporting = false;
     int triangles = 0, draws = 0, detailed = 0;
     void jump(int index);
     void tour(float phase);
     void focus(const Building& b);
 };
 struct Renderer {
+    unsigned outputFbo{};
     unsigned vao{}, vbo{}, terrain{}, shadowProgram{}, picking{}, noise{};
     unsigned depthFbo{}, depthTexture{}, idFbo{}, idTexture{}, idDepth{};
     unsigned albedos{}, normals{}, sky{}, leaves{}, facade{}, finish{}, letters{};
@@ -86,6 +90,6 @@ struct Renderer {
     void render(Scene& scene, App& app, int w, int h, bool ids = false);
     int pick(Scene& scene, App& app, int w, int h, int x, int y);
 };
-void initHud();
+void initHud(bool exporting=false);
 void drawHud(const Scene& scene, App& app);
 }

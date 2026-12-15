@@ -1,4 +1,5 @@
 #include "campus.hpp"
+#include "viewpoints.hpp"
 #include <imgui.h>
 #include <filesystem>
 #include <cstdio>
@@ -70,6 +71,108 @@ void miniMap(const Scene& scene,const App& app,ImVec2 corner) {
     label(d,{corner.x+11,corner.y+9},"N",teal,14,bold);
 }
 
+void photoMap(const Scene& scene,App& app,float w,float h) {
+    auto* d=ImGui::GetBackgroundDrawList();
+    const bool page=app.exporting;
+    auto vp=app.camera.viewProjection(w/h);
+    auto xy=[&](vec2 p) {
+        auto v=vp*glm::vec4(xyz(p,0),1);
+        return vec2(roundf((v.x+1)*w*.5f),roundf((1-v.y)*h*.5f));
+    };
+    auto at=[](vec2 v){return ImVec2(v.x,v.y);};
+    constexpr ImU32 red=IM_COL32(198,51,22,255),dark=IM_COL32(15,53,54,255);
+    constexpr ImU32 pale=IM_COL32(243,247,241,255);
+    auto centered=[&](vec2 p,const char* text,float size,ImU32 color) {
+        auto dim=bold->CalcTextSizeA(size,1000,0,text);
+        label(d,at(p-vec2(dim.x,dim.y)*.5f),text,color,size,bold);
+    };
+    auto number=[&](vec2 p,int index,float radius) {
+        d->AddCircleFilled(at(p),radius+2,white,36);
+        d->AddCircleFilled(at(p),radius,red,36);
+        char buf[12];
+        std::snprintf(buf,sizeof(buf),"%02d",index+1);
+        centered(p,buf,radius*1.05f,white);
+    };
+    if (page) {
+        d->AddRectFilled({0,0},{w,194},dark);
+        label(d,{65,31},"东校园生活区   /   实拍点位图",white,62,bold);
+        label(d,{68,121},"中山大学广州校区东校园     ·     8 个站位     /     12 张基础照片",pale,34,bold);
+        d->AddTriangleFilled({1690,31},{1663,102},{1690,88},white);
+        d->AddTriangleFilled({1690,31},{1717,102},{1690,88},accent);
+        centered({1690,137},"北",36,white);
+        d->AddRectFilled({1200,260},{1750,644},pale,24);
+        d->AddCircleFilled({1260,322},23,red,32);
+        label(d,{1310,298},"站在圆点附近的人行道",ink,40,bold);
+        label(d,{1238,385},"沿箭头拍，双箭头要转身再拍",dark,36,bold);
+        label(d,{1238,459},"M  明德园         G  格致园",teal,34,bold);
+        label(d,{1238,516},"S   慎思园         Z   至善园",teal,34,bold);
+        label(d,{1238,578},"楼号以现场为准，站位可微调",muted,31,bold);
+        d->AddRectFilled({0,1896},{w,h},pale);
+        d->AddRectFilled({0,1896},{w,1904},teal);
+        label(d,{64,1931},"现场清单",dark,48,bold);
+        label(d,{362,1945},"手机 1× 横拍原图    /    可补拍楼牌、栏杆和地面细节    /    避开人脸和车牌",muted,33,bold);
+        for (int i=0;i<8;++i) {
+            float x=65.f+(i/4)*866,y=2023.f+(i%4)*117;
+            number({x+29,y+41},i,29);
+            label(d,{x+84,y-4},viewpoints[i].location,dark,38,bold);
+            label(d,{x+84,y+43},viewpoints[i].task,muted,33,bold);
+        }
+    }
+    auto last=xy(scene.boundary.back());
+    for (auto a:scene.boundary) {
+        auto next=xy(a);
+        d->AddLine(at(last),at(next),teal,page?5.f:2.f);
+        last=next;
+    }
+    float r=page?30.f:std::clamp(h*.015f,9.f,22.f);
+    float size=page?31.f:std::clamp(h*.015f,10.f,18.f);
+    for (auto& b:scene.buildings) {
+        vec2 p=xy(b.center);
+        if (b.id=="G1") p+=page?vec2(-34,28):vec2(-12,10);
+        if (!page && h<720) continue;
+        bool skip=false;
+        for (auto& v:viewpoints) if (glm::length(xy(v.position())-p)<r*2.1f) skip=true;
+        if (skip) continue;
+        float half=bold->CalcTextSizeA(size,100,0,b.id.c_str()).x*.5f;
+        vec2 pad(half+size*.18f,size*.65f);
+        d->AddRectFilled(at(p-pad),at(p+pad),b.kind=="hall"?IM_COL32(123,66,17,255):dark,6);
+        centered(p,b.id.c_str(),size,white);
+    }
+    int hover=-1;
+    for (int i=0;i<8;++i) {
+        auto& v=viewpoints[i];
+        vec2 p=xy(v.position());
+        for (int j=0;j<1+int(v.reverse);++j) {
+            vec2 u=v.heading()*(j?-1.f:1.f),n=side(u);
+            float len=page?91.f:r*2.65f;
+            if (i==1||i==5||(i==3 && !j)) len=page?59.f:r*2.f;
+            if (i==2) len=page?77.f:r*2.4f;
+            if (i==0 && !j) len=page?78.f:r*2.25f;
+            vec2 end=p+u*len;
+            for (int k=0;k<2;++k) {
+                float border=k?0.f:r*.136f;
+                auto c=k?red:white;
+                vec2 tip=end+u*border*2.f,base=end-u*(r*.66f+border);
+                d->AddLine(at(p),at(end-u*r*.49f),c,r*.29f+2.f*border);
+                d->AddTriangleFilled(at(tip),at(base+n*(r*.48f+border*1.6f)),
+                    at(base-n*(r*.48f+border*1.6f)),c);
+            }
+        }
+        auto m=ImGui::GetIO().MousePos;
+        if (!page && glm::length(p-vec2(m.x,m.y))<r+4) hover=i;
+    }
+    for (int i=0;i<8;++i) number(xy(viewpoints[i].position()),i,r+(hover==i?3.f:0.f));
+    if (page) return;
+    d->AddRectFilled({18,18},{327,108},paper,12);
+    label(d,{34,29},"实拍点位   /   上北",ink,22,bold);
+    label(d,{34,68},"点红色编号预览    ·    6 返回点位图",muted,16);
+    if (hover>=0) {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        ImGui::SetTooltip("%02d   %s\n%s",hover+1,viewpoints[hover].location,viewpoints[hover].task);
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) enterViewpoint(app,hover);
+    }
+}
+
 void markers(const Scene& scene,const App& app,float w,float h) {
     auto* d=ImGui::GetBackgroundDrawList();
     auto vp=app.camera.viewProjection(w/h);
@@ -115,7 +218,7 @@ void markers(const Scene& scene,const App& app,float w,float h) {
     }
 }
 }
-void initHud() {
+void initHud(bool exporting) {
     ImGuiIO& io=ImGui::GetIO();
     io.IniFilename=nullptr;
     ImFontConfig cfg;
@@ -126,6 +229,8 @@ void initHud() {
     chars.AddRanges(io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
     chars.AddText("格致园慎思园明德园至善园植被漫游鸟瞰俯视楼栋阴影切换轨迹预设鼠标拖动轮廓白模门诊医疗帧毫秒·联动幢渲染三角形隐藏开关巡游返回聚焦光照移速");
     chars.AddText("明德园格致园至善园慎思园学生第一二三四五食堂活动中心保健站公寓宿舍号楼");
+    for (auto& v:viewpoints) {chars.AddText(v.location); chars.AddText(v.task);}
+    chars.AddText("实拍点位图站在圆点附近的人行道沿箭头拍双箭头要转身再拍楼号以现场为准站位可微调现场清单手机×横拍原图可补拍楼牌栏杆和地面细节避开人脸和车牌点红色编号预览返回自由飞行方向键转向解锁鼠标穿楼加速减速控制基础照片");
     chars.BuildRanges(&ranges);
     const char* regular="C:/Windows/Fonts/msyh.ttc";
     const char* heavy="C:/Windows/Fonts/msyhbd.ttc";
@@ -135,7 +240,7 @@ void initHud() {
     }
     if (!std::filesystem::exists(regular)) throw std::runtime_error("Install Microsoft YaHei or Noto Sans CJK");
     normal=io.Fonts->AddFontFromFileTTF(regular,19,&cfg,ranges.Data);
-    bold=std::filesystem::exists(heavy)?io.Fonts->AddFontFromFileTTF(heavy,25,&cfg,ranges.Data):normal;
+    bold=io.Fonts->AddFontFromFileTTF(std::filesystem::exists(heavy)?heavy:regular,exporting?54.f:25.f,&cfg,ranges.Data);
     auto& s=ImGui::GetStyle();
     s.WindowPadding={0,0};
     s.WindowBorderSize=0;
@@ -149,12 +254,18 @@ void initHud() {
 void drawHud(const Scene& scene,App& app) {
     auto& io=ImGui::GetIO();
     float w=io.DisplaySize.x,h=io.DisplaySize.y;
-    if (app.labels && app.camera.eye.y>136 && !app.touring) markers(scene,app,w,h);
+    bool guide=app.preset==6 && !app.touring;
+    if (guide) {
+        photoMap(scene,app,w,h);
+        if (app.exporting) return;
+    } else if (app.labels && app.camera.eye.y>136 && !app.touring) markers(scene,app,w,h);
+    if (!guide) {
     panel("identity",22,22,263,84);
     auto* d=ImGui::GetWindowDrawList();
     d->AddRectFilled({38,41},{43,84},teal,2);
     label(d,{56,36},"东校园生活区",ink,26,bold);
-    label(d,{57,70},"中山大学   /   广州校区   ·   四园",muted,15);
+    label(d,{57,70},app.mouseLook?"自由飞行    ·    Esc 解锁鼠标":(app.touring || app.camera.plan)?
+        "中山大学   /   广州校区   ·   四园":"自由飞行    ·    F 锁定鼠标",muted,15);
     ImGui::End();
     if (app.touring) {
         panel("tour",w/2-92,h-78,184,56);
@@ -175,7 +286,16 @@ void drawHud(const Scene& scene,App& app) {
     ImGui::SetNextItemWidth(110);
     ImGui::SliderFloat("##sun",&app.sun,.03f,1.75f,"");
     ImGui::End();
-    if (app.selected>0) {
+    if (app.station>=0 && !app.selected) {
+        auto& v=viewpoints[app.station];
+        panel("viewpoint",22,118,288,101);
+        auto* note=ImGui::GetWindowDrawList();
+        char title[150];
+        std::snprintf(title,sizeof(title),"%02d   %s",app.station+1,v.location);
+        label(note,{38,136},title,teal,16,bold);
+        label(note,{38,174},v.reverse?"R 转身    /    6 返回点位图":"6 返回点位图",ink,16);
+        ImGui::End();
+    } else if (app.selected>0) {
         auto& b=scene.buildings.at(app.selected-1);
         panel("selection",22,118,263,135);
         d=ImGui::GetWindowDrawList();
@@ -186,21 +306,24 @@ void drawHud(const Scene& scene,App& app) {
         ImGui::End();
     }
     if (app.camera.eye.y<136 && w>980) miniMap(scene,app,{w-184,h-269});
-    const float bar=660;
-    x=(w-bar)*.5f;
+    }
+    const float bar=724;
+    float x=(w-bar)*.5f;
+    auto* d=ImGui::GetBackgroundDrawList();
     panel("places",x,h-82,bar,62);
     for (int i=0;i<6;++i)
         if (button(gardens[i],x+9+88*i,h-74,86,43,i==app.preset)) app.jump(i);
-    if (button("自动巡游",x+544,h-74,105,43,false)) {
-        app.touring=true; app.selected=0; app.time=0;
+    if (button("拍摄点",x+537,h-74,76,43,guide)) app.jump(6);
+    if (button("自动巡游",x+615,h-74,99,43,false)) {
+        app.touring=true; app.selected=0; app.time=0; app.station=-1; app.mouseLook=false;
     }
     ImGui::End();
-    if (w>1140 && h>630) {
+    if (!guide && w>1240 && h>630) {
         panel("help",22,h-123,221,103);
         d=ImGui::GetWindowDrawList();
-        label(d,{38,h-111},"左键选楼   ·   右键拖动",ink,15);
-        label(d,{38,h-86},"WASD 移动    Q / E 升降",ink,15);
-        label(d,{38,h-61},"滚轮缩放    H 隐藏界面",muted,15);
+        label(d,{38,h-111},"方向键移动    右键转向",ink,15);
+        label(d,{38,h-86},"Q 下降   E 上升   Shift 加速",ink,15);
+        label(d,{38,h-61},"左键选楼     6 拍摄点",muted,15);
         ImGui::End();
         char stats[100];
         if (app.live) std::snprintf(stats,sizeof(stats),"%.0f FPS   /   %.1f 万三角形",io.Framerate,app.triangles/10000.f);

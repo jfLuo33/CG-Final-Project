@@ -291,7 +291,7 @@ void Renderer::render(Scene& scene,App& app,int w,int h,bool ids) {
     glBindFramebuffer(GL_READ_FRAMEBUFFER,msFbo);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER,finalFbo);
     glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT,GL_NEAREST);
-    glBindFramebuffer(GL_FRAMEBUFFER,0);
+    glBindFramebuffer(GL_FRAMEBUFFER,outputFbo);
     glDisable(GL_DEPTH_TEST);
     glUseProgram(finish);
     bind(finish,"sceneColor",0,finalColor);
