@@ -232,7 +232,7 @@ void initHud(bool exporting) {
     for (auto& v:viewpoints) {chars.AddText(v.location); chars.AddText(v.task);}
     chars.AddText("实拍点位图站在圆点附近的人行道沿箭头拍双箭头要转身再拍楼号以现场为准站位可微调现场清单手机×横拍原图可补拍楼牌栏杆和地面细节避开人脸和车牌点红色编号预览返回自由飞行方向键转向解锁鼠标穿楼加速减速控制基础照片");
     chars.AddText("中山大学东校园第三五食堂至善学生活动中心一二三楼中大逸仙泉校园文印中心铭记优果自选水果现打果汁专业洗衣修补衣服修鞋小铺实拍对照入口内院花坛底商街南塔楼正门环岛按切换视角①②号");
-    chars.AddText("沿街商铺露台");
+    chars.AddText("沿街商铺露台天空时间钟每推进（）暂停播放清晨正午日落夜晚云量分秒观景固定光照");
     chars.BuildRanges(&ranges);
     const char* regular="C:/Windows/Fonts/msyh.ttc";
     const char* heavy="C:/Windows/Fonts/msyhbd.ttc";
@@ -279,17 +279,48 @@ void drawHud(const Scene& scene,App& app) {
         return;
     }
     float x=w-214;
-    panel("render",x,22,192,225);
+    panel("render",x,22,192,app.camera.plan?207:443);
     d=ImGui::GetWindowDrawList();
     label(d,{x+18,36},"场景显示",ink,18,bold);
     toggle("实时阴影",x+18,66,app.shadows);
     toggle("动态 LOD",x+18,96,app.lod);
     toggle("园区标注",x+18,126,app.labels);
     toggle("建筑白模",x+18,156,app.white);
-    label(d,{x+18,199},"日照",muted,15);
-    ImGui::SetCursorScreenPos({x+61,194});
-    ImGui::SetNextItemWidth(110);
-    ImGui::SliderFloat("##sun",&app.sun,.03f,1.75f,"");
+    auto& day=app.day;
+    if (app.camera.plan) label(d,{x+18,191},"平面图固定光照",muted,15);
+    else {
+        d->AddLine({x+18,193},{x+174,193},IM_COL32(207,220,215,255));
+        char stamp[16];
+        int m=int(day.minutes);
+        std::snprintf(stamp,sizeof(stamp),"%02d:%02d",m/60,m%60);
+        label(d,{x+17,204},stamp,teal,26,bold);
+        if (button(day.running?"暂停 T":"播放 T",x+100,201,75,33,true)) day.running=!day.running;
+        ImGui::SetCursorScreenPos({x+16,241});
+        ImGui::SetNextItemWidth(160);
+        if (ImGui::SliderInt("##time",&m,0,1439,"",ImGuiSliderFlags_NoInput)) {
+            day.seek(m);
+            day.running=false;
+        }
+        const char* names[]={"清晨","正午","日落","夜晚"};
+        const int times[]={405,720,1053,1230};
+        for (int i=0;i<4;++i)
+            if (button(names[i],x+12+42*i,271,42,32,m==times[i])) {
+                day.seek(times[i]);
+                day.running=false;
+            }
+        label(d,{x+17,311},"每秒推进（分）",muted,15);
+        const float rates[]={1,2,10,60};
+        const char* speeds[]={"1","2","10","60"};
+        for (int i=0;i<4;++i)
+            if (button(speeds[i],x+12+42*i,334,42,30,day.rate==rates[i])) {
+                day.rate=rates[i]; day.running=true;
+            }
+        label(d,{x+17,378},"云量",muted,16);
+        ImGui::SetCursorScreenPos({x+60,374});
+        ImGui::SetNextItemWidth(114);
+        ImGui::SliderFloat("##cloud",&day.cover,0.f,1.f,"",ImGuiSliderFlags_NoInput);
+        if (button("观景   Y",x+16,410,160,35,app.preset==17)) app.jump(17);
+    }
     ImGui::End();
     if (app.station>=0 && !app.selected) {
         auto& v=viewpoints[app.station];
@@ -310,7 +341,7 @@ void drawHud(const Scene& scene,App& app) {
         if (button("取消选择",148,199,105,35,false)) app.selected=0;
         ImGui::End();
     }
-    if (app.camera.eye.y<136 && w>980) miniMap(scene,app,{w-184,h-269});
+    if (app.camera.eye.y<136 && w>980 && h>745) miniMap(scene,app,{w-184,h-269});
     }
     const float bar=724;
     float x=(w-bar)*.5f;

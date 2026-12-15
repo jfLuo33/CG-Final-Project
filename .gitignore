@@ -10,5 +10,6 @@
 /check.txt
 campus-error.log
 /frames/
+/dayframes/
 *.mp4
 /benchmark.csv

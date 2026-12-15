@@ -28,7 +28,7 @@ struct Building {
     bool contains(vec2 position, float margin) const;
 };
 
-enum Material { Plain, Grass, Asphalt, Paving, Windows, Brick, Roof, Glass, Foliage, Bark, Dorm, Plaster, Letter, Mosaic, StripTile, GreenPane, Steel, WalkBrick };
+enum Material { Plain, Grass, Asphalt, Paving, Windows, Brick, Roof, Glass, Foliage, Bark, Dorm, Plaster, Letter, Mosaic, StripTile, GreenPane, Steel, WalkBrick, Lamp };
 struct Vertex {
     vec3 pos, normal, color;
     vec2 uv;
@@ -49,7 +49,8 @@ struct Scene {
     std::vector<Vertex> vertices;
     std::vector<Building> buildings;
     std::vector<Object> objects;
-    Path boundary;
+    Path boundary, lamps;
+    std::vector<vec3> canopies;
     std::vector<Path> roads;
     int trees = 0;
     Scene();
@@ -62,11 +63,32 @@ struct Camera {
     float verticalFov = 49.f;
     mat4 viewProjection(float aspect) const;
 };
+// Civil time is independent of the camera tour. Wind has no discontinuity at midnight.
+struct DayCycle {
+    double minutes = 16*60+5, drift = 0;
+    float rate = 2, cover = .46f;
+    bool running = true;
+    void seek(double value) {
+        minutes=std::fmod(value,1440.);
+        if (minutes<0) minutes+=1440.;
+    }
+    void advance(double dt) {
+        if (!running) return;
+        seek(minutes+dt*rate);
+        drift+=dt*rate*.016;
+    }
+    vec3 solar() const {
+        // East is +X. A tilted idealized equinoctial arc, not an ephemeris.
+        float a=float((minutes-360.)*3.14159265359/720.);
+        return glm::normalize(vec3(cosf(a),.92f*sinf(a),.39f*sinf(a)));
+    }
+};
 struct App {
     int preset = 0, selected = 0;
     bool lod = true, shadows = true, labels = true, white = false;
     bool touring = false, showHud = true, live = true;
-    float time = 0, sun = 0.30f;
+    float time = 0;
+    DayCycle day;
     Camera camera;
     float speed = 8.f;
     int station = -1;
@@ -77,7 +99,11 @@ struct App {
     void focus(const Building& b);
 };
 struct Renderer {
-    unsigned outputFbo{};
+    unsigned outputFbo{}, poolMap{}, probeFbo{}, probeDepth{}, probe{};
+    vec3 probePos{0};
+    int probeFace=-1;
+    double probeTime=-100;
+    float probeCover=-1;
     unsigned vao{}, vbo{}, terrain{}, shadowProgram{}, picking{}, noise{};
     unsigned depthFbo{}, depthTexture{}, idFbo{}, idTexture{}, idDepth{};
     unsigned albedos{}, normals{}, sky{}, leaves{}, facade{}, finish{}, letters{};

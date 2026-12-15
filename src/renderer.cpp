@@ -12,6 +12,40 @@
 namespace campus {
 namespace {
 constexpr int shadowSide=4096;
+constexpr int probeSide=256;
+// Precompute only the streetlights' diffuse footprint. Each lamp uses its mesh position.
+unsigned makePools(const Path& lamps,const std::vector<vec3>& canopies) {
+    constexpr int side=2048;
+    std::vector<vec2> field(side*side,vec2(0));
+    for (vec2 lamp:lamps) {
+        vec2 center=lamp*2.f+vec2(side*.5f);
+        for (int y=int(center.y)-30;y<=int(center.y)+30;++y)
+            for (int x=int(center.x)-30;x<=int(center.x)+30;++x) {
+                if (x<0 || x>=side || y<0 || y>=side) continue;
+                vec2 d=(vec2(x+.5f,y+.5f)-center)*.5f;
+                float falloff=1.f/(1.f+.044f*glm::dot(d,d));
+                field[y*side+x].x+=falloff*falloff;
+            }
+    }
+    // Approximate diffuse sky occlusion under the existing tree crowns.
+    for (auto tree:canopies) {
+        vec2 center=vec2(tree)*2.f+vec2(side*.5f);
+        int radius=int(tree.z*1.6f);
+        for (int y=int(center.y)-radius;y<=int(center.y)+radius;++y)
+            for (int x=int(center.x)-radius;x<=int(center.x)+radius;++x) {
+                if (x<0 || x>=side || y<0 || y>=side) continue;
+                vec2 d=(vec2(x+.5f,y+.5f)-center)/float(radius);
+                float s=glm::max(0.f,1.f-glm::dot(d,d));
+                field[y*side+x].y+=s*s*s;
+            }
+    }
+    auto handle=makeSampler(GL_TEXTURE_2D);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RG16F,side,side,0,GL_RG,GL_FLOAT,field.data());
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+    return handle;
+}
 const char* vertexShader=R"GLSL(#version 330 core
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
@@ -102,8 +136,25 @@ struct Frustum {
 }
 
 Renderer::Renderer(Scene& scene) {
-    terrain=program(mainShader);
-    finish=program(postShader,fullscreenVertex);
+    terrain=program(mainShader.c_str());
+    finish=program(postShader.c_str(),fullscreenVertex);
+    poolMap=makePools(scene.lamps,scene.canopies);
+    glGenFramebuffers(1,&probeFbo);
+    glGenRenderbuffers(1,&probeDepth);
+    glBindRenderbuffer(GL_RENDERBUFFER,probeDepth);
+    glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,probeSide,probeSide);
+    glBindFramebuffer(GL_FRAMEBUFFER,probeFbo);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,probeDepth);
+    glGenTextures(1,&probe);
+    glBindTexture(GL_TEXTURE_CUBE_MAP,probe);
+    for (int i=0;i<6;++i)
+        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X+i,0,GL_RGBA16F,probeSide,probeSide,0,GL_RGBA,GL_FLOAT,nullptr);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    for (auto wrap:{GL_TEXTURE_WRAP_S,GL_TEXTURE_WRAP_T,GL_TEXTURE_WRAP_R})
+        glTexParameteri(GL_TEXTURE_CUBE_MAP,wrap,GL_CLAMP_TO_EDGE);
+    glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+    glBindFramebuffer(GL_FRAMEBUFFER,0);
     albedos=materialArray(false);
     normals=materialArray(true);
     sky=loadMap("sky.hdr",true);
@@ -191,6 +242,10 @@ void Renderer::resize(int w,int h) {
     frameW=w; frameH=h;
 }
 Renderer::~Renderer() {
+    glDeleteTextures(1,&poolMap);
+    glDeleteTextures(1,&probe);
+    glDeleteRenderbuffers(1,&probeDepth);
+    glDeleteFramebuffers(1,&probeFbo);
     for (auto t:{albedos,normals,sky,leaves,facade,finalColor,finalDepth,letters}) glDeleteTextures(1,&t);
     glDeleteFramebuffers(1,&msFbo);
     glDeleteFramebuffers(1,&finalFbo);
@@ -216,12 +271,23 @@ void Renderer::render(Scene& scene,App& app,int w,int h,bool ids) {
         glUniform1i(glGetUniformLocation(p,name),unit);
     };
     mat4 vp=camera.viewProjection(float(w)/h);
-    vec3 sun=glm::normalize(vec3(-.88f,app.sun+.42f,.54f));
+    DayCycle day=app.day;
+    if (camera.plan) { day.seek(820); day.cover=0; day.drift=0; }
+    vec3 sun=day.solar();
+    vec3 keyDir=sun.y<0?-sun:sun;
+    keyDir.y=glm::max(.055f,keyDir.y);
+    keyDir=glm::normalize(keyDir);
+    auto weather=[&](GLuint shader) {
+        glUniform3fv(glGetUniformLocation(shader,"sun"),1,glm::value_ptr(sun));
+        glUniform3fv(glGetUniformLocation(shader,"keyDir"),1,glm::value_ptr(keyDir));
+        glUniform1f(glGetUniformLocation(shader,"cover"),day.cover);
+        glUniform1f(glGetUniformLocation(shader,"drift"),float(day.drift));
+    };
     bool wide=camera.eye.y>135.f;
     vec3 center=wide?vec3(0):xyz(xz(camera.eye),0);
-    float extent=wide?550.f:200.f;
+    float extent=wide?550.f:glm::clamp(90.f+camera.eye.y*1.55f,94.f,310.f);
     mat4 light=glm::ortho(-extent,extent,-extent,extent,1.f,1900.f)
-        *glm::lookAt(center+sun*900.f,center,vec3(0,1,0));
+        *glm::lookAt(center+keyDir*900.f,center,vec3(0,1,0));
     glBindVertexArray(vao);
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_BLEND);
@@ -255,10 +321,10 @@ void Renderer::render(Scene& scene,App& app,int w,int h,bool ids) {
         glClearBufferuiv(GL_COLOR,0,zero);
         glClear(GL_DEPTH_BUFFER_BIT);
     } else {
-        glClearColor(.83f,.90f,.91f,1);
+        glClearColor(0,0,0,0);
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         matrix(prog,"light",light);
-        glUniform3fv(glGetUniformLocation(prog,"sun"),1,glm::value_ptr(sun));
+        weather(prog);
         glUniform3fv(glGetUniformLocation(prog,"eye"),1,glm::value_ptr(camera.eye));
         glUniform1f(glGetUniformLocation(prog,"fogStart"),wide?1800.f:95.f);
         glUniform1i(glGetUniformLocation(prog,"shadowEnabled"),app.shadows);
@@ -270,6 +336,53 @@ void Renderer::render(Scene& scene,App& app,int w,int h,bool ids) {
         bind(prog,"panorama",4,sky);
         bind(prog,"dorm",6,facade);
         bind(prog,"letters",7,letters);
+        bind(prog,"pools",8,poolMap);
+        bind(prog,"environment",9,0,GL_TEXTURE_CUBE_MAP);
+        // A local HDR probe captures buildings and trees. Clear alpha stands for sky.
+        // One face per live frame, all six on a cut or a sudden change of lighting.
+        bool refresh=probeFace<0 || glm::distance(camera.eye,probePos)>8.f ||
+            std::abs(day.minutes-probeTime)>4. || std::abs(day.cover-probeCover)>.06f;
+        bool useProbe=!wide && !app.white;
+        if (useProbe) {
+            const vec3 axes[]={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+            const vec3 ups[]={{0,-1,0},{0,-1,0},{0,0,1},{0,0,-1},{0,-1,0},{0,-1,0}};
+            glBindFramebuffer(GL_FRAMEBUFFER,probeFbo);
+            glViewport(0,0,probeSide,probeSide);
+            glUniform1i(glGetUniformLocation(prog,"capture"),true);
+            glUniform1i(glGetUniformLocation(prog,"highlighted"),false);
+            glClearColor(0,0,0,0);
+            if (refresh || !app.live) probeFace=0;
+            int faces=refresh || !app.live?6:1;
+            for (int f=0;f<faces;++f) {
+                int face=probeFace;
+                probeFace=(face+1)%6;
+                if (face==0) {
+                    probePos=camera.eye;
+                    probeTime=day.minutes;
+                    probeCover=day.cover;
+                }
+                glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_CUBE_MAP_POSITIVE_X+face,probe,0);
+                if (face==0) checkFramebuffer();
+                glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+                mat4 cube=glm::perspective(glm::radians(90.f),1.f,.35f,165.f)
+                    *glm::lookAt(probePos,probePos+axes[face],ups[face]);
+                matrix(prog,"vp",cube);
+                Frustum visibleFace(cube);
+                for (const auto& o:scene.objects) {
+                    if (!visibleFace.visible(o)) continue;
+                    auto r=o.detailed && o.id?o.high:o.low;
+                    glDrawArrays(GL_TRIANGLES,r.start,r.count);
+                }
+            }
+            glBindFramebuffer(GL_FRAMEBUFFER,msFbo);
+            glViewport(0,0,w,h);
+            matrix(prog,"vp",vp);
+            glActiveTexture(GL_TEXTURE9);
+            glBindTexture(GL_TEXTURE_CUBE_MAP,probe);
+            glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
+        } else probeFace=-1;
+        glUniform1i(glGetUniformLocation(prog,"useProbe"),useProbe);
+        glUniform1i(glGetUniformLocation(prog,"capture"),false);
         glActiveTexture(GL_TEXTURE0);
         app.triangles=app.draws=app.detailed=0;
     }
@@ -298,7 +411,11 @@ void Renderer::render(Scene& scene,App& app,int w,int h,bool ids) {
     bind(finish,"depths",1,finalDepth);
     bind(finish,"panorama",4,sky);
     matrix(finish,"inverseVP",glm::inverse(vp));
-    glUniform3fv(glGetUniformLocation(finish,"sun"),1,glm::value_ptr(sun));
+    glm::vec4 disk=vp*glm::vec4(camera.eye+sun*1000.f,1);
+    glUniform3f(glGetUniformLocation(finish,"disk"),.5f+.5f*disk.x/glm::max(.01f,disk.w),
+        .5f+.5f*disk.y/glm::max(.01f,disk.w),disk.w);
+    bind(finish,"grain",3,noise);
+    weather(finish);
     glUniform3fv(glGetUniformLocation(finish,"eye"),1,glm::value_ptr(camera.eye));
     glUniform1i(glGetUniformLocation(finish,"plan"),camera.plan);
     glDrawArrays(GL_TRIANGLES,0,3);

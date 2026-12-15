@@ -407,7 +407,8 @@ Scene::Scene():buildings(loadBuildings()) {
                 if (!clear(p,1) || glm::distance(p,circle)<35 || glm::distance(p,mapPoint(1481,989))<16) continue;
                 mesh.box(p,u,.2f,.2f,0,5.3f,window);
                 mesh.box(p-side(u)*.7f,u,.3f,1.6f,5.2f,5.4f,window);
-                mesh.box(p-side(u)*1.3f,u,.65f,1.4f,5,5.24f,ivory);
+                mesh.box(p-side(u)*1.3f,u,.65f,1.4f,5,5.24f,ivory,Lamp);
+                lamps.push_back(p-side(u)*1.3f);
             }
         }
     }
@@ -490,6 +491,7 @@ Scene::Scene():buildings(loadBuildings()) {
         Object tree;
         tree.center=xyz(p,h*.57f);
         tree.radius=h;
+        canopies.emplace_back(p,h);
         auto make=[&](const Crown& crown,bool close) {
             int start=mesh.size();
             vec3 fork=xyz(p+direction(rotation)*.35f,h*.32f);
@@ -511,11 +513,20 @@ Scene::Scene():buildings(loadBuildings()) {
                 vec3 base=xyz(p+offset,h*(.52f+.23f*anchor.y));
                 if (close && i%6==0)
                     mesh.limb(fork,base+vec3(0,h*.17f,0),h*.013f,.04f,5);
-                mesh.branch(base,side(dir),h*(close?.63f:.88f),h*.41f,
-                            tint*(.83f+.23f*anchor.y),-h*.15f);
+                float variation=sinf(rotation*3.f+float(i)*5.7f);
+                mesh.branch(base,side(dir),h*(close?.58f:.83f),h*(.39f+.065f*variation),
+                            tint*(.80f+.17f*anchor.y+.075f*variation),-h*(.15f+.088f*variation));
             }
-            for (int k=0;k<3;++k)
-                mesh.branch(xyz(p,h*.32f),direction(rotation+k*pi/3),h*.98f,h*.78f,tint,.2f);
+            // Break up the crossed cards at the centre with smaller, offset leaf clusters.
+            int clusters=close?8:3;
+            for (int k=0;k<clusters;++k) {
+                vec2 u=direction(rotation+k*2.4f);
+                float phase=sinf(3.7f*k+rotation);
+                float size=close?.57f:.87f;
+                mesh.branch(xyz(p+u*(h*.085f),h*(.34f+.10f*phase)),
+                            side(u),h*size,h*(.89f*size+.08f*phase),
+                            tint*(.78f+.09f*phase),h*(.13f+.08f*phase));
+            }
             return mesh.since(start);
         };
         tree.high=make(full,true);

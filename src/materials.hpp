@@ -27,6 +27,16 @@ static unsigned makeSampler(GLenum target) {
 }
 static unsigned materialArray(bool normal) {
     auto handle=makeSampler(GL_TEXTURE_2D_ARRAY);
+    GLint extensions=0;
+    glGetIntegerv(GL_NUM_EXTENSIONS,&extensions);
+    for (int k=0;k<extensions;++k) {
+        std::string ext(reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS,k)));
+        if (ext!="GL_EXT_texture_filter_anisotropic" && ext!="GL_ARB_texture_filter_anisotropic") continue;
+        GLfloat limit=1;
+        glGetFloatv(0x84FF,&limit); // GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
+        glTexParameterf(GL_TEXTURE_2D_ARRAY,0x84FE,glm::min(limit,8.f));
+        break;
+    }
     glTexImage3D(GL_TEXTURE_2D_ARRAY,0,normal?GL_RGB8:GL_SRGB8,1024,1024,6,0,GL_RGB,GL_UNSIGNED_BYTE,nullptr);
     int i=0;
     for (std::string key:{"grass","asphalt","pavers","brick","stone","bark"}) {

@@ -61,6 +61,10 @@ void App::jump(int index) {
         camera={xyz(mapPoint(v.eye.x,v.eye.y),v.height),xyz(mapPoint(v.aim.x,v.aim.y),v.focus),false,v.fov};
         return;
     }
+    if (index==17) {
+        camera={xyz(mapPoint(1495,1089),12.f),xyz(mapPoint(1428,1086),14.f),false,48.f};
+        return;
+    }
     switch (index) {
         case 1: streetView(mapPoint(1376,853),mapPoint(1383,914)); break;
         case 2: streetView(mapPoint(1252,911),mapPoint(1201,960)); break;
@@ -156,6 +160,10 @@ void input(GLFWwindow* window,App& app,float dt) {
         else glfwSetWindowShouldClose(window,1);
         return;
     }
+    if (pressed(ImGuiKey_Y)) app.jump(17);
+    if (pressed(ImGuiKey_T)) app.day.running=!app.day.running;
+    if (pressed(ImGuiKey_LeftBracket)) app.day.seek(app.day.minutes-30.);
+    if (pressed(ImGuiKey_RightBracket)) app.day.seek(app.day.minutes+30.);
     if (pressed(ImGuiKey_P)) app.jump(app.preset>=7 && app.preset<16?app.preset+1:7);
     for (int k=0;k<=9;++k)
         if (pressed(ImGuiKey(ImGuiKey_0+k))) app.jump(k);
@@ -239,6 +247,23 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
         return rgb;
     };
     ensure(scene.buildings.size()==32,"Map inventory mismatch");
+    DayCycle clock;
+    clock.seek(1439);
+    clock.advance(1);
+    ensure(clock.minutes==1 && clock.drift>0,"Day wrap failed");
+    clock.running=false;
+    auto drift=clock.drift;
+    clock.advance(42);
+    ensure(clock.minutes==1 && clock.drift==drift,"Clock pause failed");
+    clock.seek(-30);
+    ensure(clock.minutes==1410,"Backward wrap failed");
+    clock.seek(360);
+    ensure(clock.solar().x>.99f,"East failed");
+    clock.seek(720);
+    ensure(clock.solar().y>.9f,"Noon failed");
+    clock.seek(1080);
+    ensure(clock.solar().x<-.99f,"West failed");
+    report<<"Clock wrap, pause, east/noon/west PASS, "<<scene.lamps.size()<<" lights\n";
     App testFlight;
     testFlight.jump(4);
     auto step=[&](int key,int extra=0) {
@@ -339,6 +364,35 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
         ensure(hi-lo>70,"Low contrast at "+std::string(name));
     }
     report<<"10 photo-reference viewpoints PASS\n";
+    app.jump(17);
+    auto saved=app.day;
+    app.day.seek(405); shot("morning.png");
+    app.day.seek(720);
+    auto still=shot("noon.png");
+    app.day.running=false;
+    app.day.advance(30);
+    frame(window,renderer,scene,app,w,h,0,false);
+    ensure(still==pixels(w,h),"Paused render changed");
+    report<<"Identical paused frame PASS\n";
+    app.day.running=true;
+    app.day.drift+=1.1;
+    auto windy=shot("wind.png");
+    size_t motion=0;
+    for (size_t i=still.size()/2;i<still.size();i+=3)
+        if (std::abs(int(still[i])-int(windy[i]))>9) ++motion;
+    ensure(motion>1000,"Cloud motion failed");
+    report<<motion<<" upper-frame pixels changed at fixed noon with wind only\n";
+    app.day.seek(1053);
+    app.day.drift=0;
+    shot("sunset.png");
+    app.day.seek(1230); shot("night.png");
+    app.jump(4); shot("lamps.png");
+    app.jump(8); shot("glass-night.png");
+    app.day=saved;
+    app.showHud=true;
+    app.jump(17); shot("controls.png");
+    app.showHud=false;
+    shot("lookout.png");
     app.showHud=true;
     app.selected=11;
     app.focus(scene.buildings[10]);
@@ -354,10 +408,13 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
         test.choose(step.first,true);
         ensure(test.detailed==step.second,"LOD hysteresis failed");
     }
+    // Also exercise incremental face updates in the real-time camera path.
+    app.live=true;
     std::ofstream csv("benchmark.csv");
     csv<<"lod,width,height,frames,triangles,ms_per_frame\n";
     for (bool lod:{false,true}) {
         app.lod=lod;
+        app.day=saved;
         for (int i=0;i<6;++i) {
             app.tour(0);
             renderer.render(scene,app,w,h);
@@ -368,6 +425,7 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
         auto start=std::chrono::steady_clock::now();
         for (int i=0;i<frames;++i) {
             app.tour(i/float(frames));
+            app.day.advance(1./60.);
             renderer.render(scene,app,w,h);
             sum+=app.triangles;
             if (i%10==0) glfwPollEvents();
@@ -401,7 +459,7 @@ void run(const std::string& mode) {
     Scene scene;
     Renderer renderer(scene);
     App app;
-    app.jump(live?7:4);
+    app.jump(live?17:4);
     app.live=live;
     int w,h;
     glfwGetFramebufferSize(window,&w,&h);
@@ -428,11 +486,29 @@ void run(const std::string& mode) {
         glDeleteRenderbuffers(1,&rgbBuffer);
         ensure(glGetError()==GL_NO_ERROR,"Map render error");
     } else if (mode=="--check") runChecks(window,renderer,scene,app,w,h);
+    else if (mode=="--day") {
+        std::filesystem::create_directories("dayframes");
+        app.showHud=false;
+        for (int i=0;i<600;++i) {
+            glfwPollEvents();
+            // Two fixed viewpoints, each with a continuous accelerated sky.
+            app.jump(i<240?4:17);
+            float t=i<240 ? i/239.f : (i-240)/359.f;
+            app.day.seek(i<240 ? 345.+840.*t : 915.+240.*t);
+            app.day.drift=(app.day.minutes-1053.)*.016;
+            frame(window,renderer,scene,app,w,h,0,false);
+            auto rgb=pixels(w,h);
+            char path[64];
+            std::snprintf(path,sizeof(path),"dayframes/frame-%04d.jpg",i);
+            ensure(stbi_write_jpg(path,w,h,3,rgb.data(),96)!=0,"Cannot export daylight");
+        }
+    }
     else if (mode=="--frames") {
         std::filesystem::create_directories("frames");
         app.showHud=false;
         for (int i=0;i<1350;++i) {
             glfwPollEvents();
+            app.day.advance(1./30.);
             if (i<450) {
                 float t=float(i%150)/149.f;
                 if (i<150) {
@@ -462,11 +538,12 @@ void run(const std::string& mode) {
             glfwGetFramebufferSize(window,&w,&h);
             if (w==0 || h==0) { glfwWaitEvents(); continue; }
             double now=glfwGetTime();
+            app.day.advance(std::min(.25,now-last));
             frame(window,renderer,scene,app,w,h,std::min(.06f,float(now-last)),true);
             last=now;
             glfwSwapBuffers(window);
         }
-    } else throw std::runtime_error("Expected --check, --map or --frames");
+    } else throw std::runtime_error("Expected --check, --map, --day or --frames");
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
