@@ -1,44 +1,140 @@
-# CG期末大作业
+# 东校园生活区 · 四园建模与交互漫游
 
-## 基于 OpenGL 的中山大学东校园生活区全景建模与交互漫游
+中山大学计算机图形学期末项目，2026 年 12 月 27 日。使用 C++17、OpenGL 3.3 Core 和 Blender。场景覆盖明德园、格致园、慎思园、至善园的 32 个楼号及 17 条道路与通道。两栋重点食堂通过 **Blender → OBJ / MTL → Assimp → OpenGL** 进入同一个可交互场景。
 
-项目覆盖**格致园、明德园、慎思园、至善园**，把四园的建筑、园区间通道和公共室外空间放到同一个三维场景中。演示时可以俯瞰全区，也可以沿道路跨园区漫游、点击建筑查看信息。
+![五饭南侧露台，程序实机画面](docs/atelier/terrace.jpg)
 
-## 项目边界
+[四园边界图](docs/atelier/Campus-Atlas.png) · [楼栋清单](docs/atelier/Campus-Buildings.csv) · [白模](docs/atelier/white.jpg) · [实机界面](docs/atelier/controls.jpg) · [验收记录](docs/atelier/check.txt) · [原始方案](docs/proposal.md) · [素材与许可](THIRD_PARTY.md)
 
-| 内容 | 交付标准 |
+## 快速演示
+
+Windows x64 版完整解压，保持 `Campus.exe` 和 `assets/` 同级。需要支持 OpenGL 3.3 Core 的显卡驱动及系统中文字体（Windows 微软雅黑）。打开后从五饭南露台进入，按 **H** 可隐藏面板。程序运行和离线源码编译都不需要安装 Blender。若没有出现窗口，先看启动目录下的 `campus-error.log` 并核对资源目录、字体和图形驱动。
+
+1. 按 **5** 俯视生活区，左键单击 M11、G1、S5 或 Z11 看楼栋信息。切换面板上的白模，核对轮廓与道路。
+2. 按 **J** 在 20 个建筑视角间前进，按 **Shift + J** 后退。各机位有独立光照时间和云量，切换后暂停时钟。五饭看西南门、东北阶梯和幕墙，三饭看南塔、东门、北廊和雨棚。
+3. 在三饭东门按 **B** 对比柱廊阴影，再按 **0** 拉到全景，按 **L** 查看主画面三角形数改变。**T** 可以恢复日照变化。
+4. **空格** 开始或停止 39 秒循环航拍。按方向键或拖动鼠标接管。按 **X** 到下穿道，按 **G** 切换步行，沿上坡通往生活区。
+
+| 操作 | 功能 |
 | --- | --- |
-| 地理范围 | 根据校方平面图和现场采集，标出四园边界、园区间通道和生活区出入口。通往教学区的通道建到生活区一侧入口 |
-| 全域建模 | 按清单逐栋建模，保留楼栋位置、朝向、轮廓和估算高度。建出主路、园区间通道、主要广场和绿化 |
-| 重点建筑 | 拟精细制作明德园 11 号楼和至善园 11 号楼，还原入口、层间结构、窗带和主要材质。普通宿舍复用立面构件 |
-| 精度与时间 | 场景覆盖建筑外立面和公共室外空间，以一次现场采集的状态为准。楼栋总数、边界线、在建地块状态在采集后确定 |
+| 0，1 / 2 / 3 / 4，5，6 | 全景，明德园 / 格致园 / 慎思园 / 至善园，平面图，拍摄点导览 |
+| 7 / 8 / 9，P，R | 至善园 1 号、三饭南塔、五饭正门。P 轮换 10 处，R 在支持反向观察的拍摄点掉头 |
+| J，N，V，X，C，Y | 建筑机位、补拍对照、原视频路线、周边、局部细节、林荫道上空。J 和 N 可加 Shift 反向 |
+| WASD 或方向键，Q / E | 移动，下降 / 上升。Shift 加速，Ctrl 慢速。步行时 Q / E 返回飞行 |
+| 左键单击，左键或右键拖动，F | 拾取楼号，转向，锁定鼠标持续转向。U / O 与 I / K 也能转向 |
+| G，Esc，H | 步行或飞行，逐级解除锁定、取消选择或退出，显隐面板 |
+| B，L，T，方括号 | 阴影，距离分级，暂停 / 继续，前后调整 30 分钟。面板可调时间、云量、白模与标注 |
 
-首阶段产出一张**带边界的底图**和一份**楼栋清单**。每栋建筑记录园区、编号、轮廓、高度估算、参考照片和建模级别。四园覆盖按该清单验收。
+步行保持约 1.70 米视点，下穿道按桥上、桥下和坡面高度跟随。为自由观察模型允许穿墙，不含室内漫游、墙面碰撞或楼梯行走模拟。
 
-## 技术路线
+## 从实拍到几何
 
-| 环节 | 实现方式 |
+![第三食堂南端圆塔](docs/atelier/drum.jpg)
+
+| 范围 | 表现与依据 |
 | --- | --- |
-| 底图与白模 | 全组使用统一底图、坐标原点、北向和米制近似尺度。描绘楼栋底面，对轮廓三角化并按估算高度拉伸。先用俯视图核对四园布局与路网连通 |
-| 正式资产 | 普通楼栋用轮廓、窗带纹理和通用构件批量生成。重点楼栋用 Blender 建模，导出 OBJ 并用 Assimp 导入。树木、路灯等复用网格和材质 |
-| 基础渲染 | 使用 C++17、CMake、OpenGL 3.3 Core 和 GLSL。GLFW 管理窗口和输入，GLAD 加载 OpenGL 函数，GLM 处理变换，ImGui 展示场景信息和调试开关 |
-| 阴影映射 | 从方向光视角绘制深度纹理，从相机视角采样并比较深度。先用方盒和地面验证，再接入生活区场景。地面漫游时优先覆盖相机附近区域 |
-| 两级 LOD | 为重点楼栋和树木准备高、低两级网格。按相机距离切换，为进入和退出设置不同阈值。QEM 网格简化作为单模型扩展实验 |
-| 漫游与拾取 | 提供全区俯视、地面漫游和四园预设视角。用深度测试和 ID 缓冲读取点击位置的楼栋编号，在 ImGui 中显示名称、园区和用途 |
+| [M11 第五食堂](tools/atelier/mingde.py) | 7 张照片定位西南双跑梯、南露台、转角幕墙及东北阶梯。屋顶加机房、风管、天窗和风机。近景 78,583 面，远景 10,214 面 |
+| [Z11 第三食堂](tools/atelier/zhishan.py) | 6 张照片结合视频核对绿窗南塔、白砖柱、竖格栅和外廊。近景 76,101 面，远景 11,614 面 |
+| [至善园](src/courts.inl)与[沿街底商](src/zhishan_shops.inl) | 实体梯段、半圆平台、天井桥廊、空调、护栏、外廊及商铺。内院照片无法明确属于 1 号还是 2 号，两栋共用内院构件 |
+| 明德园与慎思园 | [6 号楼](src/mingde6.inl)、[校医院](src/clinic.inl)、[2、9、12 号楼店面](src/mingde_shops.inl)按补拍细化。[慎思园](src/fieldwork.inl)粉砖照片未拍到门牌，先以 S5 表现 |
+| 格致园 | 依文字描述按至善园原型适配 G1 至 G3，G3 使用双翼组合。修正 G1、G2 底面重叠，现场朝向、层数和入口待确认 |
+| 公共空间 | [中心花坛与步道](src/details.inl)、[绿化](src/arbor.inl)、[共享单车](tools/atelier/bicycle.py)、停车带、路灯、沿街树池。生活区有 986 棵树。视频中的[下穿道和周边](src/perimeter.inl)用作环境延伸 |
 
-## 里程碑与验收
+[平面底图](docs/atelier/Campus-Atlas.svg)按校方地图估读，北向上，底图像素 (1360, 979) 为原点，像素间距约 1.55 米。OpenGL 中 +X 朝东，+Z 朝南，+Y 朝上。清单里的高度取模型顶点最大 Y，含屋面设备。普通楼的包络与实际凹口、挑檐或楼梯会有差别。M11、Z11 的底面拐点见 [halls.csv](data/halls.csv)，其余位置、尺寸、层数见 [buildings.csv](data/buildings.csv)。
 
-| 阶段 | 可检查的结果 |
+两批现场照片合并去重为 43 张，另有 `IMG_8637.MOV` 及约 93 秒的补拍视频、现场说明。按 [references.csv](data/references.csv) 逐栋区分精建、实拍局部、类型复用和文字推定。未确认的地块不新增楼号，慎思园仅列 S5 至 S10。绿地填充不代表现场施工结论。屋面、遮挡处、楼高与外围为近似复原，外围体块不参与四园编号和拾取。打包时保留资料索引与程序渲染，不包含现场原片。
+
+## 从源码构建
+
+在 Windows x64 及 Visual Studio 的「使用 C++ 的桌面开发」环境下执行，需 CMake 3.20 或更新版本。打开开发者 PowerShell，切到含 `CMakeLists.txt` 的目录。离线源码包内的 `downloads/` 应保留原状，CMake 自动解压并校验 SHA-256。若没有这三个压缩包，首次配置会从 GitHub 获取 GLFW 3.3.8、Dear ImGui 1.90.4 和 GLM 0.9.9.8。
+
+```powershell
+cmake -S . -B build -A x64
+cmake --build build --config Release --target Campus --parallel 1
+ctest --test-dir build -C Release --output-on-failure
+.\build\Release\Campus.exe
+```
+
+GLAD 来自 GLFW 源码包。构建会把资产复制到可执行文件一侧。更改两个几何 CSV 后重新构建，改动食堂轮廓时还要同步重烘对应 Blender 模型。CTest 需要真实图形上下文，检查会在 `build/` 中写出图片、CSV、`check.txt`，不会改写 `docs/atelier/` 内的演示记录。
+
+## 渲染与测试结果
+
+| 技术 | 实现与核验 |
 | --- | --- |
-| 1. 底图与四园白模 | 边界图和楼栋清单齐全，四园在同一坐标系中，主路连通。提交一张全区俯视截图 |
-| 2. 全景场景成型 | 清单内楼栋均有外部模型，两栋重点建筑可从近景辨认，可沿道路连续穿过四园 |
-| 3. 渲染与交互 | 能从俯视进入四园预设视角，每个园区抽测一栋建筑的拾取信息。固定视角展示阴影开关，近远移动展示 LOD 切换 |
-| 4. 测试与交付 | 在同一台电脑、同一分辨率和同一相机路线下记录 LOD 开关前后的三角形数与帧时间。提交可构建源码、场景资源、构建说明、边界图、资产清单和演示视频 |
+| [场景与分级](src/scene.cpp) | 建筑跨入细节范围为 155 米，退出为 173 米。树木等物件为 115 / 133 米。重点楼使用两套建模网格，树冠试验用 [QEM](src/simplify.hpp) 把 80 面采样网格减到 20 面 |
+| [实时绘制](src/renderer.cpp) | 视锥剔除，4096² 光源深度图、PCF 阴影、4× MSAA、动态环境反射。顶点及索引缓冲合计 664,373,964 字节，原始顶点流 890,006,544 字节 |
+| [GLSL](src/shaders.hpp) | 法线贴图、砖缝和路缘磨损、玻璃视差、叶片随风、双边滤波的屏幕空间环境光遮蔽、云层、暮色及夜灯。窗后景深用着色模拟 |
+| [拾取与操作](src/main.cpp) | 以深度测试和 R32UI 缓冲读取楼栋 ID。32 个编号与背景、20 个建筑机位、两座食堂 10 个中心拾取、15 个补拍视角、7 个视频视角及 6 个周边视角通过检查 |
+| [建筑几何](src/geometry_audit.hpp) | [496 对编号底面](docs/atelier/footprint-gaps.csv)无重叠。核对 17 条道路。再将食堂低位三角形投影到地面检查[两套网格与路面的间距](docs/atelier/hall-geometry.csv)，M11 最小约 0.59 米，Z11 最小约 0.49 米 |
 
-先完成四园白模和路网，再补重点建筑的外观。工期紧时优先缩减窗框几何、小型景观和次要道路装饰，仍按四园完整覆盖验收。
+**实测环境**　NVIDIA GeForce RTX 4060 Laptop GPU，1440 × 900，垂直同步关闭。固定路线、相同起始时钟，两组均预热 6 帧，再计时 90 帧。三角面只计主画面，时间含场景、阴影、环境更新及后处理，排除 UI、交换缓冲与文件写入。
 
-## 参考资料
+| [原始记录](docs/atelier/benchmark.csv) | 平均每帧三角面 | 平均帧时间 |
+| --- | ---: | ---: |
+| 关闭 LOD | 3,654,761 | 12.47 ms |
+| 开启 LOD | 891,176 | 8.47 ms |
+| 减少 | 75.6% | 32.1% |
 
-- [中山大学东校园地图册与平面图](https://cse.sysu.edu.cn/article/1342)
-- [中山大学信息管理学院东校园指南](https://ischool.sysu.edu.cn/zh-hans/article/541)
-- [中山大学校园生活与东校园食堂位置](https://www.sysu.edu.cn/zdkd1/xysh.htm)
+视频中固定机位的瞬时面数会与巡游均值不同，耗时取决于硬件及后台负载。输入回归通过模拟鼠标与 ImGui 事件完成，未覆盖所有实体鼠标和触控板。几何核验不覆盖每株植物、停车位及全部附属构件。
+
+## 重新制作模型与演示资料
+
+下列步骤只在需要修改或重新导出时执行。在源码目录打开 PowerShell，`Campus.exe` 是 Windows 图形程序，因此用 `Start-Process -Wait` 等待每一步完成。导出会写入当前工作目录的对应子目录，重复运行时先备份手改的同名文件。不同模式请分开执行。
+
+### 1. 重点建筑与单车
+
+使用 Blender 4.3.2、系统中文字体（黑体、微软雅黑粗体或 Noto Sans CJK Bold）以及安装了 `assimp_py==1.1.0` 的 Python。Blender 调用自身的 Python，打包工具则运行在独立的 Python 环境。若希望保留原版，先将 `assets/atelier.mesh` 另存。
+
+```powershell
+blender --background --factory-startup --disable-autoexec --python-exit-code 4 -P tools/atelier/build.py -- out/atelier
+python -m pip install assimp_py==1.1.0
+python tools/atelier/pack.py out/atelier assets/atelier.mesh
+cmake --build build --config Release --target Campus --parallel 1
+```
+
+[制作脚本](tools/atelier/build.py)按各楼自身原点先输出 Y 向上的 OBJ / MTL，再将两楼放到独立观看位置。Blender 内近景集合以 `_near` 结尾，远景 `_far` 默认隐藏。查看远景前先关掉同名近景，避免重合。若直接编辑工作室文件，导出前需还原布展位移，M11、Z11、Bike 的位移依次为 (−63, 0, 0)、(74, 0, 0)、(0, −48, 0) 米。保持材质名、Y 向上及本地原点，分别导出六套网格至干净目录。
+
+[打包脚本](tools/atelier/pack.py)用 Assimp 三角化、合并同属性顶点和生成缺失法线，剔除退化三角形并检查尺寸。[C++ 读取器](src/atelier.hpp)验证文件头、材质、顶点和索引，再按底图位置装配。运行时不依赖 Assimp 或 Blender。
+
+### 2. 校园总模型、单体、边界图
+
+```powershell
+$exe = (Resolve-Path '.\build\Release\Campus.exe').Path
+foreach ($mode in @('--model','--study','--check','--plates')) {
+    $p = Start-Process -FilePath $exe -ArgumentList $mode -Wait -PassThru -WindowStyle Hidden
+    if ($p.ExitCode -ne 0) { throw "Export failed $mode" }
+}
+blender --background --factory-startup --disable-autoexec --python-exit-code 4 -P tools/atelier/campus.py -- dcc out/Campus-District.blend
+python tools/atlas.py . out --png
+```
+
+- `--model` 导出中间几何和字形贴图。[campus.py](tools/atelier/campus.py) 建立四园编辑文件。Blender 坐标向东 +X、向北 +Y、高度 +Z，单位为米。32 栋楼按园区分组，公共空间保留，周边远景省略，88 棵近景树保留高精度枝干，891 棵使用远景网格，另有 7 棵独立建模的棕榈。实体模式用简化树冠，渲染使用已打包贴图。材质与光照适配 Cycles，最终效果看 OpenGL 程序。
+- `--study` 输出 11 组单体或场地 OBJ / MTL 和枝叶贴图。通用格式用于检查形体，无法完整表达实时招牌、视差窗景和程序材质。
+- `--check` 生成验收截图、核验日志及测量 CSV。运行 [atlas.py](tools/atlas.py) 必须指定这组文件的目录。默认只需 Python 标准库即可生成 SVG 和清单。加 `--png` 要求 ImageMagick 7 的 `magick`，会同时读取已有食堂效果图。
+- `--proof` 或 `--plates` 输出 39 幅 1440 × 900 预览或 3840 × 2160 成图，均写入 `plates/`。后者用于正式出版。`--map` 另输出带拍摄方向的 `Photo-Map` 导览图。
+- 如需同机位网格图，执行 `blender -b --factory-startup --disable-autoexec out/atelier/Campus-Atelier.blend --python-exit-code 4 -P tools/atelier/compare.py -- out/lines`。
+
+### 3. 打开或验证 Blender 文件
+
+两份文件均在 Blender 4.3.2 中制作。按小键盘 0 进入相机视图，左右方向键切换静态机位，F12 渲染当前视角。时间线一帧对应一个视角。四园总模型有 11 个机位，包含与食堂、外廊、骑楼相适应的光照设置。工作室文件有 6 个机位。没有需要启用的内嵌 Python 脚本。
+
+选中总模型中的楼体，在物体自定义属性查看楼号、用途、估计层数和实拍索引。[Blender 材质节点](tools/atelier/finishes.py)保留砖缝比例、玻璃后景和遮阳帘，渲染时自动启用字形贴图和树叶。单体工作室的外观使用程序节点，工作室坐标已分开展示。
+
+[验证脚本](tools/atelier/validate.py)重新打开文件后检查网格、几何硬边、外部依赖、相机标记及模型范围，并为各个视角输出小样。为了便于复核，控制台返回码非零时停止并打印出错项。
+
+```powershell
+blender -b --factory-startup --disable-autoexec out/atelier/Campus-Atelier.blend --python-exit-code 4 -P tools/atelier/validate.py -- out/check-halls
+blender -b --factory-startup --disable-autoexec out/Campus-District.blend --python-exit-code 4 -P tools/atelier/validate.py -- out/check-campus
+```
+
+### 4. 漫游影片
+
+程序生成 31 个镜头、3,246 帧 2560 × 1440 JPEG，建议预留 10 GB 以上可用空间。可先将 `--film` 改为 `--storyboard`，在 `board/` 查看每段五张抽样图。正式编码使用带 libass 和 libx264 的 FFmpeg。成片为 108.2 秒、1920 × 1080、30 fps、无声，中文说明由 [film.py](tools/atelier/film.py) 按 [镜头表](src/film.inl) 生成。
+
+```powershell
+$p = Start-Process -FilePath .\build\Release\Campus.exe -ArgumentList '--film' -WindowStyle Hidden -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw 'Film rendering failed' }
+python tools/atelier/film.py film Campus-Atelier.mp4
+```
+
+片中从 01:23 起依次展示 M11 拾取、定点阴影对照、切换两级网格。分镜和每帧实测状态见 `film/shots.csv`、`film/metrics.csv`。

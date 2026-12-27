@@ -1,0 +1,22 @@
+NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2 | 3.3.0 NVIDIA 617.71
+32 numbered buildings, 986 trees in residential area
+496 pairwise plan footprint clearances PASS
+6180601 stored triangles, finite vertex attributes and material IDs PASS
+12295974 indexed vertices, 664373964 bytes (VBO + EBO), original vertex stream 890006544 bytes
+Clock wrap, pause, east/noon/west PASS, 322 lights
+Camera: arrows, elevation, boost, diagonal, look, wall traversal, map and tour takeover PASS
+Click vs drag, left/right tracking, UI exclusion, persistent look, map release, level walk PASS
+ImGui input: both drag buttons, F/V, locked rotation, G/V/X/N, J, Shift+J, H, T, Esc and focus loss PASS
+8 stations / 12 headings PASS
+32/32 IDs picked, background cleared
+20 architecture cameras and 10 dining hall centre picks PASS
+301152 pixels differ by more than 10 red levels
+10 photo-reference viewpoints PASS
+17 roads, 30 rectangular footprints, both hall outlines and exit tree clearance PASS
+7 video views, free flight and wrap PASS
+15 field views, clearance, contrast, flight and both wraps PASS
+4 detail viewpoints, clear-sky wind PASS, 124312 foreground pixels changed
+Identical paused frame PASS
+248090 upper-frame pixels changed at fixed noon with wind only
+6 perimeter views, full north-south walk and bridge levels PASS
+PASS
