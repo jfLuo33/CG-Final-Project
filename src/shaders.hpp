@@ -323,8 +323,8 @@ void main() {
         mat2 rot=mat2(.8,.6,-.6,.8);
         vec3 large=textured(1,road/7.7,X,-Z,.62,N);
         vec3 fine=textured(1,rot*road/4.21,.8*X-.6*Z,-.6*X-.8*Z,.52,N);
-        float patch=smoothstep(.29,.72,valueNoise(road*.13));
-        col=mix(large,fine,.13+.67*patch);
+        float roadPatch=smoothstep(.29,.72,valueNoise(road*.13));
+        col=mix(large,fine,.13+.67*roadPatch);
         float grey=dot(col,vec3(.26,.61,.13));
         col=mix(col,vec3(grey),.52)*vec3(1.08,1.053,1.0)+vec3(.028);
         col*=.79+.45*mottling;
@@ -333,7 +333,7 @@ void main() {
         float verge=(1.-smoothstep(.01,.46,tex.y))*endFade;
         float lane=(tex.y-1.23)*2.9;
         float worn=exp(-lane*lane)*endFade;
-        col*=1.-verge*(.38+.26*patch)+worn*.069;
+        col*=1.-verge*(.38+.26*roadPatch)+worn*.069;
         rough=.64+.17*mottling-.12*worn+.07*verge;
     } else if (kind==3) {
         // Light concrete paving has shallow joints and less chroma than the rock walls.
