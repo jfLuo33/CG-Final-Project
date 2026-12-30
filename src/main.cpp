@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -1041,12 +1042,21 @@ void renderPlates(GLFWwindow* window, Renderer& renderer,Scene& scene,App app,bo
         capture(pair.second);
     }
 }
+void applyQuality(const char* name) {
+    std::string q=name?name:"";
+    for (auto& c:q) c=char(std::tolower(static_cast<unsigned char>(c)));
+    if (q=="low") quality={2048,128,0,.7f};
+    else if (q=="medium") quality={2048,128,2,.85f};
+    else quality={4096,256,4,1.f};
+}
 void run(const std::string& mode) {
     bool live=mode.empty();
+    const char* envQuality=std::getenv("CAMPUS_QUALITY");
+    applyQuality(envQuality);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR,3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);
     glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
-    glfwWindowHint(GLFW_SAMPLES,4);
+    glfwWindowHint(GLFW_SAMPLES,0);
     glfwWindowHint(GLFW_VISIBLE,live?GLFW_TRUE:GLFW_FALSE);
     bool guide=mode=="--map";
     auto* window=glfwCreateWindow(1440,900,"East Campus | SYSU",nullptr,nullptr);
@@ -1054,6 +1064,15 @@ void run(const std::string& mode) {
     glfwMakeContextCurrent(window);
     glfwSwapInterval(live?1:0);
     ensure(gladLoadGL((GLADloadfunc)glfwGetProcAddress)!=0,"Failed to load GL");
+    if((live || guide) && !envQuality) {
+        // Integrated graphics cannot hold 60 fps at the full desktop preset.
+        std::string gpu=reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+        if(gpu.find("Intel")!=std::string::npos || gpu.find("llvmpipe")!=std::string::npos) applyQuality("low");
+    }
+    if(std::getenv("CAMPUS_FPSLOG"))
+        std::fprintf(stderr,"renderer=%s quality: shadow=%d probe=%d msaa=%d scale=%.2f\n",
+            reinterpret_cast<const char*>(glGetString(GL_RENDERER)),
+            quality.shadowSide,quality.probeSide,quality.msaa,quality.scale);
     glfwSetScrollCallback(window,scroll);
     ImGui::CreateContext();
     initHud(guide || mode=="--film" || mode=="--plates");
@@ -1197,6 +1216,9 @@ void run(const std::string& mode) {
     } else if (live) {
         glfwSetWindowSizeLimits(window,850,560,GLFW_DONT_CARE,GLFW_DONT_CARE);
         double last=glfwGetTime();
+        const bool fpsLog=std::getenv("CAMPUS_FPSLOG")!=nullptr;
+        int fpsFrames=0;
+        double fpsStart=last;
         while (!glfwWindowShouldClose(window)) {
             glfwPollEvents();
             glfwGetFramebufferSize(window,&w,&h);
@@ -1206,6 +1228,10 @@ void run(const std::string& mode) {
             frame(window,renderer,scene,app,w,h,std::min(.06f,float(now-last)),true);
             last=now;
             glfwSwapBuffers(window);
+            if (fpsLog && ++fpsFrames && now-fpsStart>=3.) {
+                std::fprintf(stderr,"%.1f fps\n",fpsFrames/(now-fpsStart));
+                fpsFrames=0; fpsStart=now;
+            }
         }
     } else throw std::runtime_error("Expected --check, --map, --day, --study, --model, --plates, --proof, --storyboard, --film, --field, --detail or --frames");
     ImGui_ImplOpenGL3_Shutdown();

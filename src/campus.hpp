@@ -109,6 +109,11 @@ struct App {
     void tour(float phase);
     void focus(const Building& b);
 };
+struct RenderQuality {
+    int shadowSide = 4096, probeSide = 256, msaa = 4;
+    float scale = 1.f;
+};
+extern RenderQuality quality;
 struct Renderer {
     unsigned outputFbo{}, poolMap{}, probeFbo{}, probeDepth{}, probe{};
     vec3 probePos{0};
@@ -121,7 +126,7 @@ struct Renderer {
     unsigned albedos{}, normals{}, sky{}, leaves{}, facade{}, finish{}, letters{};
     unsigned msFbo{}, msColor{}, msDepth{}, finalFbo{}, finalColor{}, finalDepth{};
     unsigned occlusionFbo{}, occlusionMap{}, occlusionProgram{};
-    int frameW=0, frameH=0;
+    int frameW=0, frameH=0, renderW=0, renderH=0;
     void resize(int w,int h);
     int idWidth = 0, idHeight = 0;
     explicit Renderer(Scene& scene);

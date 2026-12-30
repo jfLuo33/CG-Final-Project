@@ -7,6 +7,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <stdexcept>
+#include <cmath>
 #include <random>
 #include <cstddef>
 #include <cstdint>
@@ -14,9 +15,8 @@
 #include <limits>
 
 namespace campus {
+RenderQuality quality;
 namespace {
-constexpr int shadowSide=4096;
-constexpr int probeSide=256;
 // Compact in place after all CPU audits and exports. A collision only misses a
 // reuse, never a seam. Range::start and count still refer to triangle corners.
 std::vector<GLuint> makeIndex(std::vector<Vertex>& v) {
@@ -183,6 +183,7 @@ struct Frustum {
 }
 
 Renderer::Renderer(Scene& scene) {
+    const int shadowSide=quality.shadowSide, probeSide=quality.probeSide;
     terrain=program(mainShader.c_str());
     finish=program(postShader.c_str(),fullscreenVertex);
     occlusionProgram=program(occlusionShader,fullscreenVertex);
@@ -275,23 +276,28 @@ Renderer::Renderer(Scene& scene) {
     glGenRenderbuffers(1,&idDepth);
 }
 void Renderer::resize(int w,int h) {
-    if (w==frameW && h==frameH) return;
+    // Scene passes can run below window resolution; the post pass upscales.
+    int rw=std::max(1,int(std::lround(w*quality.scale)));
+    int rh=std::max(1,int(std::lround(h*quality.scale)));
+    if (w==frameW && h==frameH && rw==renderW && rh==renderH) return;
     glBindFramebuffer(GL_FRAMEBUFFER,msFbo);
     glBindRenderbuffer(GL_RENDERBUFFER,msColor);
-    glRenderbufferStorageMultisample(GL_RENDERBUFFER,4,GL_RGBA16F,w,h);
+    if (quality.msaa>1) glRenderbufferStorageMultisample(GL_RENDERBUFFER,quality.msaa,GL_RGBA16F,rw,rh);
+    else glRenderbufferStorage(GL_RENDERBUFFER,GL_RGBA16F,rw,rh);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_RENDERBUFFER,msColor);
     glBindRenderbuffer(GL_RENDERBUFFER,msDepth);
-    glRenderbufferStorageMultisample(GL_RENDERBUFFER,4,GL_DEPTH_COMPONENT24,w,h);
+    if (quality.msaa>1) glRenderbufferStorageMultisample(GL_RENDERBUFFER,quality.msaa,GL_DEPTH_COMPONENT24,rw,rh);
+    else glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,rw,rh);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,msDepth);
     checkFramebuffer();
     glBindFramebuffer(GL_FRAMEBUFFER,finalFbo);
     for (auto tex:{finalColor,finalDepth}) {
         bool depth=tex==finalDepth;
         glBindTexture(GL_TEXTURE_2D,tex);
-        glTexImage2D(GL_TEXTURE_2D,0,depth?GL_DEPTH_COMPONENT24:GL_RGBA16F,w,h,0,
+        glTexImage2D(GL_TEXTURE_2D,0,depth?GL_DEPTH_COMPONENT24:GL_RGBA16F,rw,rh,0,
                      depth?GL_DEPTH_COMPONENT:GL_RGBA,GL_FLOAT,nullptr);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,depth?GL_NEAREST:GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,depth?GL_NEAREST:GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
         glFramebufferTexture2D(GL_FRAMEBUFFER,depth?GL_DEPTH_ATTACHMENT:GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,tex,0);
@@ -299,14 +305,14 @@ void Renderer::resize(int w,int h) {
     checkFramebuffer();
     glBindFramebuffer(GL_FRAMEBUFFER,occlusionFbo);
     glBindTexture(GL_TEXTURE_2D,occlusionMap);
-    glTexImage2D(GL_TEXTURE_2D,0,GL_RG16F,w,h,0,GL_RG,GL_FLOAT,nullptr);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RG16F,rw,rh,0,GL_RG,GL_FLOAT,nullptr);
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
     glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,occlusionMap,0);
     checkFramebuffer();
-    frameW=w; frameH=h;
+    frameW=w; frameH=h; renderW=rw; renderH=rh;
 }
 Renderer::~Renderer() {
     glDeleteTextures(1,&poolMap);
@@ -336,6 +342,8 @@ Renderer::~Renderer() {
 void Renderer::render(Scene& scene,App& app,int w,int h,bool ids) {
     auto& camera=app.camera;
     resize(w,h);
+    const int rw=renderW, rh=renderH;
+    const int shadowSide=quality.shadowSide, probeSide=quality.probeSide;
     auto bind=[](unsigned p,const char* name,int unit,GLuint texture,GLenum target=GL_TEXTURE_2D) {
         glActiveTexture(GL_TEXTURE0+unit);
         glBindTexture(target,texture);
@@ -387,7 +395,7 @@ void Renderer::render(Scene& scene,App& app,int w,int h,bool ids) {
         }
         glDisable(GL_POLYGON_OFFSET_FILL);
     }
-    glViewport(0,0,w,h);
+    if (ids) glViewport(0,0,w,h); else glViewport(0,0,rw,rh);
     glBindFramebuffer(GL_FRAMEBUFFER,ids?idFbo:msFbo);
     auto prog=ids?picking:terrain;
     glUseProgram(prog);
@@ -459,7 +467,7 @@ void Renderer::render(Scene& scene,App& app,int w,int h,bool ids) {
                 }
             }
             glBindFramebuffer(GL_FRAMEBUFFER,msFbo);
-            glViewport(0,0,w,h);
+            glViewport(0,0,rw,rh);
             matrix(prog,"vp",vp);
             glActiveTexture(GL_TEXTURE9);
             glBindTexture(GL_TEXTURE_CUBE_MAP,probe);
@@ -487,7 +495,7 @@ void Renderer::render(Scene& scene,App& app,int w,int h,bool ids) {
     if (ids) { glActiveTexture(GL_TEXTURE0); return; }
     glBindFramebuffer(GL_READ_FRAMEBUFFER,msFbo);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER,finalFbo);
-    glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT,GL_NEAREST);
+    glBlitFramebuffer(0,0,rw,rh,0,0,rw,rh,GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT,GL_NEAREST);
     glDisable(GL_DEPTH_TEST);
     glBindFramebuffer(GL_FRAMEBUFFER,occlusionFbo);
     glUseProgram(occlusionProgram);
@@ -496,9 +504,10 @@ void Renderer::render(Scene& scene,App& app,int w,int h,bool ids) {
     bind(occlusionProgram,"depths",1,finalDepth);
     glUniform3fv(glGetUniformLocation(occlusionProgram,"eye"),1,glm::value_ptr(camera.eye));
     float projY=glm::length(vec3(vp[0][1],vp[1][1],vp[2][1]));
-    glUniform1f(glGetUniformLocation(occlusionProgram,"focal"),(camera.plan?-1.f:1.f)*h*.5f*projY);
+    glUniform1f(glGetUniformLocation(occlusionProgram,"focal"),(camera.plan?-1.f:1.f)*rh*.5f*projY);
     glDrawArrays(GL_TRIANGLES,0,3);
     glBindFramebuffer(GL_FRAMEBUFFER,outputFbo);
+    glViewport(0,0,w,h);
     glUseProgram(finish);
     bind(finish,"sceneColor",0,finalColor);
     bind(finish,"depths",1,finalDepth);
