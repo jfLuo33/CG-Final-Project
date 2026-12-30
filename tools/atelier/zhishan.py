@@ -33,6 +33,7 @@ def eastern(f):
     brick(f,44.53,right)
     for x,angle in ((low,-pi/2),(high,pi/2)):
         g=f.sub('E | tiled reveals',x,0,0,angle)
+        if x==high and f.high: continue
         brick(g,min(0.,-4.49*sin(angle)),max(0.,-4.49*sin(angle)),0.,.04,12.66)
         if f.high:
             g.vent(-2.67*sin(angle),.032,2.78,1.11,.42)
@@ -69,7 +70,8 @@ def eastern(f):
         for i in range(17):
             f.box(SILVER,1.74*(i-8),-.68,H+.11,.072,1.42,.088)
     g=f.sub('E | inset jade curtain wall',0,-4.52)
-    g.panel(TEAL,low,high,0.,.01,12.81)
+    from dining import door_cut
+    door_cut(g,TEAL,low,high,0.,.01,12.81,-1.36,16.78/7,[.944])
     for i in range(3):
         x=(i-1)*9.52
         g.window(x,.055,5.092,9.32,2.44,7,(.28,.69),IRON,PANE,None,.071,openers=(i!=1))
@@ -81,7 +83,7 @@ def eastern(f):
     for y,h in ((3.966,1.122),(7.515,.191),(8.478,.913)):
         g.box(GREEN,0,.102,y,28.9,.243,h)
     g.box(MILK,-1.36,.156,3.867,17.14,.215,.345)
-    g.entrance(-1.36,.108,.944,16.78,7)
+    g.entrance(-1.36,.108,.944,16.78,7,open_center=True)
     g.window(-12.041,.058,1.97,4.28,2.026,3,(.5,),IRON,BLINDS,None)
     g.box(CAP,-12.041,.177,.953,4.31,.46,.605)
     g.entrance(8.31,.093,.943,2.17,1,IRON)
@@ -128,21 +130,25 @@ def fins(f):
     # Three sloping segments and two landings behind the porcelain screen.
     f=f.sub('E | screened open stair',8.17,0)
     w=24.36
-    f.panel('Plain_493e37',0,w,-2.25,.032,H)
-    f.box(SOFFIT,w*.5,-1.16,H-.25,w,2.36,.25)
-    for x in (0,w):
-        f.box(TILE,x,-1.138,.01,.212,2.36,H)
-    for j in range(3):
-        y=4.55*j
-        f.box(CAP,w*.5,-1.25,y+.031,w,2.12,.22)
-        if j<2:
-            stair=f.sub('E | stair behind fins',18.72,-1.22,0,pi*.5)
-            if f.high:
-                stair.stairs(0,.06,y+4.84,1.55,4.63,8.46,26)
-            else:
-                stair.beam(MILK,(0,0,y+4.64),(0,8.53,y+.03),1.55,.21)
-        for k in range(6):
-            f.window(2.1+k*4.023,-2.17,y+1.18,3.17,2.45,3,(.64,),IRON,PANE,None)
+    if f.high:
+        f.box(SOFFIT,w*.5,-2.38,H-.26,w,4.73,.26)
+        f.box(TILE,w,-1.138,.01,.212,2.36,H)
+    else:
+        f.panel('Plain_493e37',0,w,-2.25,.032,H)
+        f.box(SOFFIT,w*.5,-1.16,H-.25,w,2.36,.25)
+        for x in (0,w):
+            f.box(TILE,x,-1.138,.01,.212,2.36,H)
+        for j in range(3):
+            y=4.55*j
+            f.box(CAP,w*.5,-1.25,y+.031,w,2.12,.22)
+            if j<2:
+                stair=f.sub('E | stair behind fins',18.72,-1.22,0,pi*.5)
+                if f.high:
+                    stair.stairs(0,.06,y+4.84,1.55,4.63,8.46,26)
+                else:
+                    stair.beam(MILK,(0,0,y+4.64),(0,8.53,y+.03),1.55,.21)
+            for k in range(6):
+                f.window(2.1+k*4.023,-2.17,y+1.18,3.17,2.45,3,(.64,),IRON,PANE,None)
     path=[(0,2.28),(2.93,2.28),(7.4,4.33),(10.1,4.33),(14.85,6.36),
           (17.56,6.36),(21.79,8.29),(w,8.29)]
     for (x,y),(u,z) in zip(path,path[1:]):
@@ -177,36 +183,41 @@ def north(f):
     for x in (-13.68,11.76):
         f.box(TILE,x,-2.51,.01,.312,5.21,13.03)
     f.box(SOFFIT,-.89,-2.55,12.965,25.33,5.25,.18)
-    f.panel(TEAL,-13.73,11.79,-5.04,.01,13.1)
-    f.window(-1.24,-4.99,4.74,22.17,3.71,16,(.24,.73),IRON,PANE,None)
-    f.window(-1.24,-4.99,9.34,22.17,3.52,16,(.71,),IRON,PANE,None)
-    f.window(9.113,-4.91,.94,4.249,3.13,4,(.28,.7),IRON,BLINDS,None)
-    f.entrance(.633,-4.95,.55,12.48,6,BRONZE)
-    f.box(MILK,.534,-4.753,3.531,12.52,.24,.67)
-    f.box(RED,-8.44,-2.541,.038,.893,5.412,12.97)
-    # The stairwell behind the left-hand slots remains open to the forecourt.
-    for j in range(3):
-        h=j*4.55
-        f.box(MILK,-11.05,-2.04,h+.212,4.69,5.11,.24)
-        f.box(RED,-11.05,.211,h+.165,4.67,.396,.76 if j else .318)
-        if j<2:
-            t=f.sub('N | stair flights',-11.19,-4.14,0)
-            t.stairs(-1.03,0,h+2.73,1.79,2.27,3.79,13,(.453,))
-            t.box(CAP,.01,-.41,h+2.47,3.91,.82,.26)
-            t=t.sub('N | stair flights',1.01,3.78,0,pi)
-            t.stairs(0,0,h+5.,1.78,2.27,3.78,13,(-.45,))
-        if j:
-            f.rail((-13.52,.18,h+.82),(-8.8,.18,h+.82),.86,3,IRON)
-        f.box(RED,-6.52,-.146,h+3.98,3.26,.69,.408)
-    f.box(RED,-4.81,-.283,3.84,.553,.797,9.41)
-    f.box(TILE,-6.697,-4.57,.46,3.61,1.02,3.81)
-    f.box(TILE,-6.697,-.31,3.83,3.55,.66,.713)
-    for j in range(2):
-        f.rail((-8.21,-.031,4.67+j*4.53),(-4.91,-.031,4.67+j*4.53),1.011,3,IRON)
+    if f.high:
+        from zhishan_public import north_stairs
+        north_stairs(f)
+        f.box(MILK,.534,-4.753,3.531,12.52,.24,.67)
+    else:
+        f.panel(TEAL,-13.73,11.79,-5.04,.01,13.1)
+        f.window(-1.24,-4.99,4.74,22.17,3.71,16,(.24,.73),IRON,PANE,None)
+        f.window(-1.24,-4.99,9.34,22.17,3.52,16,(.71,),IRON,PANE,None)
+        f.window(9.113,-4.91,.94,4.249,3.13,4,(.28,.7),IRON,BLINDS,None)
+        f.entrance(.633,-4.95,.55,12.48,6,BRONZE)
+        f.box(MILK,.534,-4.753,3.531,12.52,.24,.67)
+        f.box(RED,-8.44,-2.541,.038,.893,5.412,12.97)
+        # The stairwell behind the left-hand slots remains open to the forecourt.
+        for j in range(3):
+            h=j*4.55
+            f.box(MILK,-11.05,-2.04,h+.212,4.69,5.11,.24)
+            f.box(RED,-11.05,.211,h+.165,4.67,.396,.76 if j else .318)
+            if j<2:
+                t=f.sub('N | stair flights',-11.19,-4.14,0)
+                t.stairs(-1.03,0,h+2.73,1.79,2.27,3.79,13,(.453,))
+                t.box(CAP,.01,-.41,h+2.47,3.91,.82,.26)
+                t=t.sub('N | stair flights',1.01,3.78,0,pi)
+                t.stairs(0,0,h+5.,1.78,2.27,3.78,13,(-.45,))
+            if j:
+                f.rail((-13.52,.18,h+.82),(-8.8,.18,h+.82),.86,3,IRON)
+            f.box(RED,-6.52,-.146,h+3.98,3.26,.69,.408)
+        f.box(RED,-4.81,-.283,3.84,.553,.797,9.41)
+        f.box(TILE,-6.697,-4.57,.46,3.61,1.02,3.81)
+        f.box(TILE,-6.697,-.31,3.83,3.55,.66,.713)
+        for j in range(2):
+            f.rail((-8.21,-.031,4.67+j*4.53),(-4.91,-.031,4.67+j*4.53),1.011,3,IRON)
     f=f.sub('N | two stacked loggias')
     f.box(GRANITE,-.19,-1.11,.018,24.03,8.151,.526)
     f.stairs(-.361,2.97,.55,24.39,.502,1.205,4,open_below=False)
-    for h in (4.71,9.24):
+    for h in (5.12,9.52):
         f.box(SOFFIT,.698,-1.932,h-.399,11.664,6.471,.399)
         f.box(GREEN,.691,1.266,h-.493,11.69,.261,.806)
         f.box(MILK,.691,1.266,h+.313,11.69,.261,.829)
@@ -253,10 +264,20 @@ def north(f):
 def west(f):
     a,b=-f.w*.5,f.w*.5
     brick(f,a,-9.6)
-    brick(f,17.7,b)
-    f.panel('Plaster_675c55',-9.6,17.7,-3.82,.01,H)
-    f.window(14.182,-3.78,4.93,5.94,2.132,5,(.692,),IRON,PANE,None)
-    f.entrance(-.027,-3.765,1.64,3.88,2,IRON)
+    brick(f,17.7,18.12)
+    brick(f,19.58,b)
+    brick(f,18.12,19.58,z=2.62)
+    # Only the two real door bays are left clear through the stair backing.
+    for l,r,z,h in [(-9.6,-4.99,.01,H),(-4.99,1.49,4.56,H),(1.49,9.90,.01,H),
+                    (9.90,11.98,.01,5.12),(9.90,11.98,8.05,H),(11.98,17.7,.01,H)]:
+        f.panel('Plaster_81746a',l,r,-3.82,z,h)
+    f.window(14.86,-3.78,5.75,5.23,1.94,5,(.692,),IRON,PANE,None)
+    f.entrance(-1.75,-3.82,.944,6.48,3,IRON,open_center=True)
+    f.entrance(10.94,-3.82,5.12,2.08,1,IRON,open_center=True)
+    for x in (9.90,11.98):
+        f.box(MILK,x,-4.17,5.12,.101,.72,2.93)
+    f.box(STEP,10.94,-4.17,4.96,2.08,.70,.16)
+    f.box(MILK,10.94,-4.17,8.05,2.08,.70,.183)
     for x in (-9.64,17.74):
         f.box(TILE,x,-1.897,.01,.23,3.91,H)
     for j in range(3):
@@ -267,75 +288,106 @@ def west(f):
         f.window(-37.24,.05,1.42+y,2.092,2.31,2,(.74,),IRON,PANE,None)
         f.window(25.782,.045,1.317+y,4.92,2.77,4,(.812,),IRON,PANE,MILK)
         f.window(36.324,.05,1.362+y,9.87,2.566,7,(.69,),IRON,PANE,None)
-    f.vent(20.83,.11,2.19,2.7,1.081)
-    f.box(JOINT,18.978,.112,.04,1.45,.223,2.63)
+    f.vent(21.18,.11,1.88,2.7,1.428)
+    # Separate recessed service door under the green hood, normally closed.
+    for x in (18.12,19.58):
+        f.box(ROSE,x,-.303,.01,.104,.637,2.62)
+        f.box(IRON,x,-.591,.012,.141,.142,2.61)
+    f.box(STEP,18.85,-.32,.01,1.47,.749,.096)
+    f.box(SOFFIT,18.85,-.32,2.56,1.47,.73,.08)
+    f.box(DARK,18.85,-.627,.062,1.462,.104,2.552)
+    f.box(PATINA,18.85,-.56,.161,1.253,.044,2.246)
+    f.box(SILVER,19.291,-.503,.971,.061,.093,.312)
+    if f.high:
+        f.vent(18.85,-.52,.299,1.112,.443)
+        f.lamp(18.85,.592,2.613)
+
     f.box(TEAL,18.932,.792,2.611,2.841,1.775,.21)
     f.box(RED,30.81,.614,.015,20.611,1.382,.631)
     f.box(ROSE,30.81,.614,.631,20.71,1.418,.081)
     f.box(RED,-24.87,.668,.012,28.941,1.338,.688)
     if f.high:
-        for x in (-35.25,-14.61,17.139,29.17,42.29):
+        for x in (-35.25,-14.61,17.538,29.17,42.29):
             f.pipe(x,.206,13.43)
         for x in (-30.12,-26.61,-22.57):
             f.vent(x,.135,.793,2.24,.461)
         for j in range(2):
             f.rod(CAP,(-36.14,.12,.84+j*.171),(-11.04,.12,.84+j*.171),.031,7)
-    f=f.sub('W | recessed stair and projecting brick stairwell')
-    # A solid, angled upstand hides the lower treads in the same way as the photo.
-    f.box(TILE,-3.02,-1.327,.01,7.87,3.844,11.76)
-    f.box(ROSE,-3.02,-1.327,11.78,7.87,3.844,.26)
+    f=f.sub('W | open entrance and west gallery')
+    # The three narrow windows belong to the storey over the portico.
+    f.box(TILE,-3.02,-1.616,4.56,7.87,4.422,7.22)
+    f.box(ROSE,-3.02,-1.616,11.78,7.87,4.422,.26)
+    f.box(MILK,-3.02,-1.616,4.421,7.87,4.422,.14)
     for i in range(3):
-        f.window(-4.35+i*1.26,.64,1.114,.663,9.181,1,(.363,.71),IRON,BLINDS,None)
-        f.vent(-4.35+i*1.26,.675,9.551,.643,1.121)
+        u=-4.35+i*1.26
+        f.window(u,.64,4.991,.663,5.481,1,(.446,.72),IRON,BLINDS,None)
+        f.vent(u,.775,9.551,.643,1.121)
+    f.box(TILE,-7.395,-1.864,.01,4.472,3.765,5.61)
+    f.box(MILK,-5.08,-1.886,.01,.182,3.89,4.421)
     for i in range(3):
         for j in range(3):
-            f.window(-8.991+i*.891,.032,1.523+j*.771,.494,.424,1,(),IRON,PANE,None)
-    f.box(TILE,-8.226,-1.864,.01,3.171,3.765,5.61)
-    f.box(TILE,9.28,-1.343,.01,16.83,2.85,1.92)
-    f.face(TILE,(.87,.108,.012),(17.71,.108,.012),(17.71,.108,5.806),
-           (10.92,.108,5.806),(4.48,.108,2.48),(.87,.108,2.48))
-    f.face(TILE,(.941,.132,3.883),(4.373,.132,3.883),(10.98,.132,7.251),
-           (17.74,.132,7.251),(17.74,.132,H),(.941,.132,H))
-    for a,b in (((.94,3.88),(4.37,3.88)),((4.37,3.88),(10.98,7.25)),((10.98,7.25),(17.74,7.25))):
-        x,z=a
-        u,y=b
-        f.beam('Plaster_786c61',(x,-1.88,z),(u,-1.88,y),4.014,.28)
-        f.beam('StripTile_89594c',(x,.042,z),(u,.042,y),.212,.088)
-    f.box(CAP,17.377,-.121,5.63,.421,.528,1.73)
+            f.window(-8.991+i*.891,.049,1.523+j*.771,.494,.424,1,(),IRON,PANE,None)
+    f.stairs(-1.785,-.15,.944,6.67,.90,1.67,5,open_below=False)
+    f.box(STEP,(-5.12+2.43)/2,-1.985,.01,7.55,3.67,.934)
+    f.box(ROSE,-5.227,.758,.01,.232,1.76,1.027)
+    f.box(CAP,-5.227,.758,1.037,.251,1.781,.081)
+    f.box(SIGN,-1.75,-3.699,3.889,6.463,.166,.526)
     if f.high:
-        f.box(IRON,14.317,-.364,5.85,5.973,.122,.067)
-        f.window(14.33,-.425,5.89,6.057,1.34,5,(.36,),IRON,PANE,None)
-        f.box(LINES,9.313,.138,1.718,16.704,.034,.023)
-        f.box(LINES,14.318,.168,4.472,6.537,.034,.023)
-    for x,y,r in ((.938,2.491,4.49),(10.90,5.81,17.72)):
-        f.beam(RED,(x,.02,y-.069),(r,.02,y-.069),.27,.115)
-        f.rail((x,.097,y),(r,.097,y),.39,2)
-    f.beam(RED,(4.48,.02,2.416),(10.92,.02,5.747),.27,.126)
-    f.rail((4.48,.101,2.481),(10.92,.101,5.814),.39,2)
-    st=f.sub('W | upper landing',10.94,-1.21,0,pi/2)
-    st.stairs(0,0,4.92,2.11,3.322,6.46,20)
-    st.box(STEP,0,8.26,1.325,2.11,3.69,.286)
-    st.box(STEP,0,-3.324,4.614,2.138,6.65,.316)
+        f.lettering('第三食堂   西门',-1.75,-3.59,4.155,2.389,.272,LIGHT,.014)
+        for x in (-4.141,-1.75,.641):
+            f.lamp(x,-1.56,4.421,.208)
+        f.rail((-4.87,1.51,.172),(-4.87,-.15,.955),.91,2)
+        f.rail((-4.87,-.15,.955),(-4.87,-1.31,.955),.91,2)
+    # A continuous brick parapet follows the actual treads. Split the two
+    # sloping profiles into quads to avoid diagonals through the opening.
+    line=[(1.55,.944),(2.43,.944),(9.76,5.12),(17.74,5.12)]
+    for (x,z),(u,y) in zip(line,line[1:]):
+        a,b=z+.756,y+.756
+        c,e=z+3.306,y+3.306
+        f.face(TILE,(x,.108,.012),(u,.108,.012),(u,.108,b),(x,.108,a))
+        f.face(TILE,(x,.132,c),(u,.132,e),(u,.132,H),(x,.132,H))
+        f.beam(TILE,(x,-.026,a-.985),(u,-.026,b-.985),.262,.986)
+        f.beam(ROSE,(x,-.021,a),(u,-.021,b),.284,.071)
+        f.rail((x,-.018,a+.07),(u,-.018,b+.07),.347,2)
+        f.beam(SOFFIT,(x,-1.844,c),(u,-1.844,e),3.956,.238)
+        f.beam(ROSE,(x,.042,c),(u,.042,e),.212,.088)
+    # The left-hand reveal frames the opening without closing the landing.
+    f.box(TILE,1.568,-.035,.01,.174,.31,4.24)
+    f.box(TILE,1.238,-1.847,4.25,.648,3.953,H-4.25)
+    f.box(CAP,17.377,-.121,5.88,.421,.528,2.731)
+    st=f.sub('W | west flight',9.76,-1.985,0,pi/2)
+    st.stairs(0,0,5.12,3.67,4.176,7.33,23)
+    f.box(STEP,13.73,-1.985,4.865,7.94,3.67,.255)
+    if f.high:
+        f.rail((2.43,-3.586,.981),(9.76,-3.586,5.155),.931,3)
+        f.box(LINES,9.652,.123,1.317,16.079,.034,.023)
+        f.box(LINES,13.726,.127,4.479,7.89,.034,.023)
+        for x in (3.13,6.55,10.97,15.77):
+            f.lamp(x,-2.12,4.25+4.176*min(1,(x-2.43)/7.33),.152)
     f.window(14.13,.165,9.671,4.64,2.809,4,(.73,),IRON,PANE,MILK)
     f=f.sub('W | cantilevered steel canopy')
-    f.box(SILVER,5.6,1.933,8.163,23.279,4.13,.195)
-    f.box(IRON,5.6,3.998,8.056,23.397,.106,.17)
+    # Stop at the tower face. The outer portion runs across the full bay.
+    f.box(SILVER,5.6,2.299,8.677,23.279,3.398,.195)
+    f.box(SILVER,9.362,.366,8.677,15.755,.468,.195)
+    f.box(SILVER,1.209,.367,8.677,.553,.466,.195)
+    f.box(IRON,5.6,3.998,8.570,23.397,.106,.17)
     for i in range(15):
         x=-5.8+1.62*i
-        f.box(SILVER,x,1.994,7.982,.123,4.06,.219)
-        if f.high:
-            f.box(CAP,x+.734,2.93,8.141,1.146,1.298,.036)
-            f.box(WHITE,x+.734,2.93,8.115,.781,1.011,.031)
+        f.box(SILVER,x,2.303,8.496,.123,3.394,.219)
+        if f.high and i<14:
+            f.box(CAP,x+.734,2.93,8.655,1.146,1.298,.036)
+            f.box(WHITE,x+.734,2.93,8.629,.781,1.011,.031)
     # Rounded end with a radial soffit.
     for i in range(12):
         a=i*pi/12
         b=(i+1)*pi/12
         f.prism(SILVER,[(-6.,1.932),(-6.-2.066*sin(a),1.932-2.066*cos(a)),
-                        (-6.-2.066*sin(b),1.932-2.066*cos(b))],8.061,8.337)
+                        (-6.-2.066*sin(b),1.932-2.066*cos(b))],8.575,8.851)
     if f.high:
-        for x in (-4.73,-1.63,4.89,13.72):
-            f.rod(PATINA,(x,.124,10.299),(x,3.768,8.289),.044,8)
-            f.box(IRON,x,.22,10.19,.211,.24,.212)
+        for x in (-5.45,-.71,5.14,11.12,16.89):
+            face=.595 if x<.9 else .132
+            f.rod(PATINA,(x,face+.103,10.526),(x,3.768,8.829),.044,8)
+            f.box(IRON,x,face+.086,10.417,.211,.174,.212)
 
 def drum(f):
     # Rotate the local origin to the surveyed south end, with a narrower visible
@@ -438,6 +490,9 @@ def build(model):
             west(f)
         else:
             brick(f,-f.w/2,f.w/2)
+    if model.high:
+        from zhishan_public import public_floors
+        public_floors(frames[3])
     northwest(model)
     roof(model,frames[3],15.41,-16.173,H,TILE)
     roof(model,frames[1],6.64,-15.34,H,TILE)

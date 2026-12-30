@@ -1,0 +1,5 @@
+building,level,triangles,low_faces,road_clearance_m,mesh_radius_m,bound_radius_m
+M11,near,410961,26424,0.592384,80.886,81.486
+M11,far,10214,3007,0.592384,80.886,81.486
+Z11,near,210772,69185,0.486917,69.4757,73.4021
+Z11,far,11920,3661,0.536175,69.4757,73.4021

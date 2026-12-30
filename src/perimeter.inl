@@ -206,6 +206,7 @@ struct Perimeter {
     struct Plot {vec2 p,u;float w,d;};
     std::vector<Plot> plots;
     bool occupied(vec2 p,float r) const {
+        if(glm::distance(p,mapPoint(1437,959))<10.f+r) return true;
         for(auto& b:plots) if(std::abs(glm::dot(b.u,p-b.p))<b.w*.5f+r &&
                                   std::abs(glm::dot(side(b.u),p-b.p))<b.d*.5f+r) return true;
         for(size_t i=0;i<arteries.size();++i)

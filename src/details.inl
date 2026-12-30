@@ -42,16 +42,12 @@ void rainpipe(vec2 p,vec2 u,float h) {
     }
     tube(xyz(p,h),xyz(p-v*.33f,h+.24f),.069f);
 }
-void corridorBay(vec2 r,vec2 u,float y,int j,int k) {
+void corridorBay(vec2 r,vec2 u,float y,int j,int k,bool sample) {
     vec2 n=side(u);
     auto at=[&](float x,float d){return r+u*x-n*d;};
     vec2 door=at(-1.15f,.084f);
-    box(door,u,1.07f,.094f,y,y+2.47f,enamel);
-    box(door-n*.062f,u,.923f,.065f,y+.025f,y+2.18f,{.31f,.33f,.30f});
-    glass(door-n*.061f,-u,.89f,y+2.21f,y+2.39f,3,1);
-    box(door+u*.32f-n*.112f,u,.052f,.047f,y+.95f,y+1.12f,alloy,Steel);
-    box(door+u*.24f-n*.155f,u,.19f,.045f,y+1.07f,y+1.107f,alloy,Steel);
-    box(door-n*.11f,u,.32f,.023f,y+1.56f,y+1.69f,sea);
+    innerDoor(door,u,y,sample);
+    if(sample && j==3 && k==8) sign(door-n*.036f,-u,y+2.124f,"426",.071f,{.321f,.168f,.102f},china);
     frameGrid(at(.52f,0),-u,1.64f,y+.95f,y+2.43f,2,2);
     box(at(.52f,.094f),u,1.8f,.26f,y+.88f,y+.95f,china,Mosaic);
     if ((j+k)%3==1) {

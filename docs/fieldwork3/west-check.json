@@ -1,0 +1,357 @@
+{
+  "passed": true,
+  "dcc": "dcc",
+  "source": "Z11_near.obj",
+  "triangles": 210772,
+  "limit_m": 4.45,
+  "tolerance_m": 0.00025,
+  "missing": [],
+  "failed": [],
+  "objects": {
+    "餐具回收": {
+      "vertices": 1324,
+      "min_q": 4.861492,
+      "checked_min_q": 4.861492,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        9.74641,
+        4.861492,
+        4.166301,
+        -18.770488,
+        38.169886
+      ],
+      "obj_match_max_m": 6.02e-06
+    },
+    "2F | north access and finishes": {
+      "vertices": 16504,
+      "min_q": 4.399997,
+      "checked_min_q": 4.519997,
+      "outer_wall_vertices": 48,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        12.107578,
+        4.519997,
+        5.12,
+        -20.751959,
+        36.841164
+      ],
+      "obj_match_max_m": 7.69e-06
+    },
+    "3F | north access and finishes": {
+      "vertices": 6824,
+      "min_q": 4.399999,
+      "checked_min_q": 4.519997,
+      "outer_wall_vertices": 24,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        12.107578,
+        4.519997,
+        9.52,
+        -20.751959,
+        36.841164
+      ],
+      "obj_match_max_m": 7.69e-06
+    },
+    "3F | reception": {
+      "vertices": 2912,
+      "min_q": 40.288509,
+      "checked_min_q": 40.288509,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        9.111829,
+        40.288509,
+        9.530001,
+        5.44,
+        12.298502
+      ],
+      "obj_match_max_m": 7.41e-06
+    },
+    "3F | exhibition": {
+      "vertices": 2160,
+      "min_q": 47.087976,
+      "checked_min_q": 47.087976,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        -16.85253,
+        47.087976,
+        13.08,
+        29.268999,
+        24.650001
+      ],
+      "obj_match_max_m": 6.81e-06
+    },
+    "3F | reading": {
+      "vertices": 10728,
+      "min_q": 23.392214,
+      "checked_min_q": 23.392214,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        27.588633,
+        23.392214,
+        9.52,
+        -19.596999,
+        12.459004
+      ],
+      "obj_match_max_m": 7.67e-06
+    },
+    "3F | auditorium": {
+      "vertices": 38880,
+      "min_q": 5.859681,
+      "checked_min_q": 5.859681,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        5.471572,
+        5.859681,
+        9.68,
+        -14.928499,
+        40.293501
+      ],
+      "obj_match_max_m": 7.81e-06
+    },
+    "3F | workshop": {
+      "vertices": 5472,
+      "min_q": 27.474,
+      "checked_min_q": 27.474,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        -19.161941,
+        27.474,
+        10.38,
+        17.839998,
+        40.756502
+      ],
+      "obj_match_max_m": 5.89e-06
+    },
+    "Z11 | shared ground hall": {
+      "vertices": 492,
+      "min_q": 4.399999,
+      "checked_min_q": 4.519999,
+      "outer_wall_vertices": 24,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        15.136159,
+        4.519999,
+        0.787,
+        -23.0,
+        34.811727
+      ],
+      "obj_match_max_m": 6.03e-06
+    },
+    "Z11 | west vestibule": {
+      "vertices": 720,
+      "min_q": 3.736336,
+      "checked_min_q": 3.736336,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        1.511982,
+        3.736336,
+        0.954,
+        -13.412233,
+        44.522908
+      ],
+      "obj_match_max_m": 6.12e-06
+    },
+    "Z11 | serving line | bay 00": {
+      "vertices": 2460,
+      "min_q": 14.008852,
+      "checked_min_q": 14.008852,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        5.508235,
+        14.008852,
+        0.944,
+        -9.494997,
+        34.220002
+      ],
+      "obj_match_max_m": 5.93e-06
+    },
+    "Z11 | serving line | bay 01": {
+      "vertices": 2460,
+      "min_q": 17.359325,
+      "checked_min_q": 17.359325,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        1.796857,
+        17.359325,
+        0.944,
+        -4.494997,
+        34.220001
+      ],
+      "obj_match_max_m": 5.58e-06
+    },
+    "Z11 | serving line | bay 02": {
+      "vertices": 2460,
+      "min_q": 20.709798,
+      "checked_min_q": 20.709798,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        -1.914521,
+        20.709798,
+        0.944,
+        0.505002,
+        34.220001
+      ],
+      "obj_match_max_m": 5.43e-06
+    },
+    "Z11 | serving line | bay 03": {
+      "vertices": 2460,
+      "min_q": 24.060271,
+      "checked_min_q": 24.060271,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        -5.625899,
+        24.060271,
+        0.944,
+        5.505002,
+        34.220001
+      ],
+      "obj_match_max_m": 5.32e-06
+    },
+    "Z11 | serving line | bay 04": {
+      "vertices": 2460,
+      "min_q": 27.410744,
+      "checked_min_q": 27.410744,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        -9.337277,
+        27.410744,
+        0.944,
+        10.505002,
+        34.220001
+      ],
+      "obj_match_max_m": 5.67e-06
+    },
+    "Z11 | serving line | bay 05": {
+      "vertices": 2460,
+      "min_q": 30.761218,
+      "checked_min_q": 30.761218,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        -13.048655,
+        30.761218,
+        0.944,
+        15.505002,
+        34.22
+      ],
+      "obj_match_max_m": 5.46e-06
+    },
+    "Z11 | pale foyer": {
+      "vertices": 14256,
+      "min_q": 8.599696,
+      "checked_min_q": 8.599696,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        17.112501,
+        8.599696,
+        1.349,
+        -21.733207,
+        30.45913
+      ],
+      "obj_match_max_m": 7.73e-06
+    },
+    "Z11 | tray return": {
+      "vertices": 820,
+      "min_q": 4.548497,
+      "checked_min_q": 4.548497,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        12.83,
+        4.548497,
+        0.988,
+        -21.269098,
+        36.335918
+      ],
+      "obj_match_max_m": 5.56e-06
+    },
+    "Z11 | north cafe": {
+      "vertices": 2196,
+      "min_q": 29.24893,
+      "checked_min_q": 29.24893,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        -21.34594,
+        29.24893,
+        0.944,
+        20.650498,
+        40.902501
+      ],
+      "obj_match_max_m": 5.06e-06
+    },
+    "Z11 | long tables": {
+      "vertices": 33768,
+      "min_q": 18.596735,
+      "checked_min_q": 18.596735,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        9.282384,
+        18.596735,
+        1.349,
+        -9.22214,
+        28.28549
+      ],
+      "obj_match_max_m": 7.37e-06
+    },
+    "Z11 | white and curved booths": {
+      "vertices": 12448,
+      "min_q": 26.873013,
+      "checked_min_q": 26.873013,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        16.51034,
+        26.873013,
+        1.046,
+        -9.041387,
+        17.298796
+      ],
+      "obj_match_max_m": 7.67e-06
+    },
+    "Z11 | square columns": {
+      "vertices": 1344,
+      "min_q": 17.233903,
+      "checked_min_q": 17.233903,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        8.853473,
+        17.233903,
+        4.431,
+        -9.816997,
+        29.584499
+      ],
+      "obj_match_max_m": 6.97e-06
+    },
+    "Z11 | exposed services": {
+      "vertices": 15664,
+      "min_q": 4.531767,
+      "checked_min_q": 4.531767,
+      "outer_wall_vertices": 0,
+      "below_limit": 0,
+      "worst_s_q_z_x_depth": [
+        10.32786,
+        4.531767,
+        4.58507,
+        -19.423031,
+        38.025007
+      ],
+      "obj_match_max_m": 7.75e-06
+    }
+  }
+}

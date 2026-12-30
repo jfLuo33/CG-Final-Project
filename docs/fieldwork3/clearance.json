@@ -1,0 +1,1255 @@
+{
+  "method": "continuous segment prisms",
+  "offsets_m": [
+    -0.28,
+    0.0,
+    0.28
+  ],
+  "heights_m": [
+    0.46,
+    1.15,
+    1.72
+  ],
+  "meshes": {
+    "Z11": {
+      "frame": 3,
+      "triangles": 210772,
+      "sha256": "07d1c63e182b7f166115ed9dae4db6e02a0f2ef5cea0981a9128a3b40cce0ded"
+    },
+    "M11": {
+      "frame": 10,
+      "triangles": 410961,
+      "sha256": "2cafe52d38a9652436af118519422767a2b96db0eab6afdccf99eb035966a157"
+    }
+  },
+  "routes": [
+    {
+      "id": "Z11",
+      "name": "三饭 · 东门到北门",
+      "path": [
+        [
+          -13.36,
+          2.8,
+          0.944
+        ],
+        [
+          -13.36,
+          19.0,
+          0.944
+        ],
+        [
+          26.0,
+          19.0,
+          0.944
+        ],
+        [
+          26.0,
+          37.28815,
+          0.944
+        ],
+        [
+          30.0,
+          37.28815,
+          0.944
+        ],
+        [
+          38.3441,
+          39.49307,
+          0.55
+        ],
+        [
+          44.48337,
+          41.11536,
+          0.55
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 16.2,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 39.36,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 18.2882,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 8.6305,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 6.35,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "M11",
+      "name": "二饭 · 西南门到东北大梯",
+      "path": [
+        [
+          -3.28,
+          -1.5,
+          4.55
+        ],
+        [
+          -3.28,
+          6.4,
+          4.55
+        ],
+        [
+          0.0,
+          6.4,
+          4.55
+        ],
+        [
+          0.0,
+          17.95,
+          4.55
+        ],
+        [
+          0.0,
+          53.8,
+          4.55
+        ],
+        [
+          0.0,
+          74.3,
+          4.55
+        ],
+        [
+          4.0,
+          74.3,
+          4.55
+        ],
+        [
+          4.0,
+          104.6,
+          4.55
+        ],
+        [
+          12.0,
+          104.6,
+          4.55
+        ],
+        [
+          12.0,
+          115.0,
+          4.55
+        ],
+        [
+          15.97,
+          115.0,
+          4.55
+        ],
+        [
+          15.96774,
+          128.3535,
+          4.55
+        ],
+        [
+          12.35106,
+          130.06218,
+          4.55
+        ],
+        [
+          8.73437,
+          131.77085,
+          4.6
+        ],
+        [
+          5.49743,
+          133.30011,
+          4.6
+        ],
+        [
+          2.11583,
+          134.89772,
+          2.5
+        ],
+        [
+          0.99465,
+          135.42741,
+          2.5
+        ],
+        [
+          -2.85712,
+          137.24714,
+          0.136
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 7.9,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 3.28,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 11.55,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 35.85,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 20.5,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 30.3,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 8.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 10.4,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 3.97,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 13.3535,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 3.58,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 3.74,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.24,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.26,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "M11",
+      "name": "二饭 · 近梯上三楼，远梯下二楼",
+      "path": [
+        [
+          -3.28,
+          -1.5,
+          4.55
+        ],
+        [
+          -3.28,
+          6.4,
+          4.55
+        ],
+        [
+          0.0,
+          6.4,
+          4.55
+        ],
+        [
+          0.0,
+          17.95,
+          4.55
+        ],
+        [
+          7.0,
+          17.95,
+          4.55
+        ],
+        [
+          7.0,
+          19.0,
+          4.55
+        ],
+        [
+          7.0,
+          23.2,
+          6.815
+        ],
+        [
+          7.0,
+          24.0,
+          6.815
+        ],
+        [
+          9.0,
+          24.0,
+          6.815
+        ],
+        [
+          9.0,
+          23.2,
+          6.815
+        ],
+        [
+          9.0,
+          19.0,
+          9.08
+        ],
+        [
+          9.0,
+          17.0,
+          9.08
+        ],
+        [
+          0.0,
+          17.0,
+          9.08
+        ],
+        [
+          0.0,
+          53.8,
+          9.08
+        ],
+        [
+          0.0,
+          74.3,
+          9.08
+        ],
+        [
+          4.0,
+          74.3,
+          9.08
+        ],
+        [
+          4.0,
+          96.94,
+          9.08
+        ],
+        [
+          15.0,
+          96.94,
+          9.08
+        ],
+        [
+          15.0,
+          96.0,
+          9.08
+        ],
+        [
+          15.0,
+          91.8,
+          6.815
+        ],
+        [
+          15.0,
+          91.0,
+          6.815
+        ],
+        [
+          17.0,
+          91.0,
+          6.815
+        ],
+        [
+          17.0,
+          91.8,
+          6.815
+        ],
+        [
+          17.0,
+          96.0,
+          4.55
+        ],
+        [
+          17.0,
+          105.0,
+          4.55
+        ],
+        [
+          12.0,
+          105.0,
+          4.55
+        ],
+        [
+          12.0,
+          115.0,
+          4.55
+        ],
+        [
+          15.97,
+          115.0,
+          4.55
+        ],
+        [
+          15.96774,
+          128.3535,
+          4.55
+        ],
+        [
+          12.35106,
+          130.06218,
+          4.55
+        ],
+        [
+          8.73437,
+          131.77085,
+          4.6
+        ],
+        [
+          5.49743,
+          133.30011,
+          4.6
+        ],
+        [
+          2.11583,
+          134.89772,
+          2.5
+        ],
+        [
+          0.99465,
+          135.42741,
+          2.5
+        ],
+        [
+          -2.85712,
+          137.24714,
+          0.136
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 7.9,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 3.28,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 11.55,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 7.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.05,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.2,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.8,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 2.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.8,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.2,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 2.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 9.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 36.8,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 20.5,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 22.64,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 11.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.94,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.2,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.8,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 2.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.8,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.2,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 9.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 5.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 10.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 3.97,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 13.3535,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 3.58,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 3.74,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.24,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.26,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "Z11",
+      "name": "卡座到商铺",
+      "path": [
+        [
+          4.0,
+          7.0,
+          0.944
+        ],
+        [
+          4.0,
+          31.0,
+          0.944
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 24.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "M11",
+      "name": "横穿 4.55 / 34.6",
+      "path": [
+        [
+          -7.8,
+          34.6,
+          4.55
+        ],
+        [
+          9.8,
+          34.6,
+          4.55
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 17.6,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "M11",
+      "name": "横穿 4.55 / 64.11",
+      "path": [
+        [
+          -15.91,
+          64.11,
+          4.55
+        ],
+        [
+          17.9,
+          64.11,
+          4.55
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 33.81,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "M11",
+      "name": "横穿 4.55 / 85.42",
+      "path": [
+        [
+          -5.78,
+          85.42,
+          4.55
+        ],
+        [
+          17.81,
+          85.42,
+          4.55
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 23.59,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "M11",
+      "name": "横穿 9.08 / 34.6",
+      "path": [
+        [
+          -7.8,
+          34.6,
+          9.08
+        ],
+        [
+          9.8,
+          34.6,
+          9.08
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 17.6,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "M11",
+      "name": "横穿 9.08 / 64.11",
+      "path": [
+        [
+          -15.91,
+          64.11,
+          9.08
+        ],
+        [
+          17.9,
+          64.11,
+          9.08
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 33.81,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "M11",
+      "name": "横穿 9.08 / 85.42",
+      "path": [
+        [
+          -5.78,
+          85.42,
+          9.08
+        ],
+        [
+          17.81,
+          85.42,
+          9.08
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 23.59,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "M11",
+      "name": "西南外梯到三楼",
+      "path": [
+        [
+          -3.28,
+          -1.65,
+          4.55
+        ],
+        [
+          1.12,
+          -1.65,
+          4.55
+        ],
+        [
+          1.12,
+          -2.87,
+          4.55
+        ],
+        [
+          1.18,
+          -4.1,
+          5.33446
+        ],
+        [
+          1.429,
+          -5.74,
+          6.3804
+        ],
+        [
+          1.429,
+          -6.1,
+          6.61
+        ],
+        [
+          1.429,
+          -6.48,
+          6.61
+        ],
+        [
+          1.35,
+          -7.34,
+          6.61
+        ],
+        [
+          1.1,
+          -7.34,
+          6.61
+        ],
+        [
+          -2.9,
+          -7.34,
+          9.08
+        ],
+        [
+          -3.28,
+          -7.34,
+          9.08
+        ],
+        [
+          -3.28,
+          1.5,
+          9.08
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 4.4,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.22,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.2315,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.6588,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.36,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.38,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.8636,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.25,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 4.0,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.38,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 8.84,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "Z11",
+      "name": "三饭 · 西门经回收区到东门",
+      "path": [
+        [
+          -16.409554,
+          52.711035,
+          0.0
+        ],
+        [
+          -14.513186,
+          50.610395,
+          0.044
+        ],
+        [
+          -13.394128,
+          49.370795,
+          0.944
+        ],
+        [
+          -10.93488,
+          46.646643,
+          0.944
+        ],
+        [
+          -10.197776,
+          45.83014,
+          0.944
+        ],
+        [
+          -11.369247,
+          43.411906,
+          0.944
+        ],
+        [
+          -13.36,
+          41.57,
+          0.944
+        ],
+        [
+          -13.36,
+          40.9,
+          0.944
+        ],
+        [
+          -13.36,
+          19.0,
+          0.944
+        ],
+        [
+          -13.36,
+          2.8,
+          0.944
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 2.83,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.67,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 3.67,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.1,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 2.687,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 2.7121,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.67,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 21.9,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 16.2,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "Z11",
+      "name": "三饭 · 西外梯到二楼",
+      "path": [
+        [
+          -17.938641,
+          51.33064,
+          0.0
+        ],
+        [
+          -16.042274,
+          49.23,
+          0.044
+        ],
+        [
+          -14.923216,
+          47.9904,
+          0.944
+        ],
+        [
+          -13.696942,
+          46.632035,
+          0.944
+        ],
+        [
+          -15.270567,
+          45.211435,
+          0.944
+        ],
+        [
+          -20.711448,
+          40.299641,
+          5.12
+        ],
+        [
+          -21.587333,
+          39.508929,
+          5.12
+        ],
+        [
+          -20.354359,
+          38.143142,
+          5.12
+        ],
+        [
+          -19.885293,
+          37.623549,
+          5.12
+        ],
+        [
+          -19.282207,
+          36.955501,
+          5.12
+        ],
+        [
+          -19.51,
+          35.64,
+          5.12
+        ],
+        [
+          -19.51,
+          14.0,
+          5.12
+        ]
+      ],
+      "segments": [
+        {
+          "length_m": 2.83,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.67,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.83,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 2.12,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 7.33,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.18,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.84,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.7,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 0.9,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 1.3351,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        },
+        {
+          "length_m": 21.64,
+          "intersecting_triangles": 0,
+          "blocked_offset_height_m": [],
+          "contacts": []
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "passed": true
+}

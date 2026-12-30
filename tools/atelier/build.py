@@ -7,6 +7,7 @@ from parts import Model, V
 import mingde
 import zhishan
 import bicycle
+import dining
 
 def generate(out, projects):
     out.mkdir(parents=True,exist_ok=True)
@@ -22,6 +23,7 @@ def generate(out, projects):
             name=code+('_near' if high else '_far')
             model=Model(name,high)
             make(model)
+            dining.dining(model)
             col=model.finish()
             groups.append((col,offset,high))
             bpy.ops.object.select_all(action='DESELECT')

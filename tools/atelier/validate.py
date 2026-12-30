@@ -40,13 +40,21 @@ def validate(folder, views):
         print('COL',col.name,len(col.objects),faces,col.hide_render)
     numbers={o.get('building_id'):o for o in objects if 'building_id' in o}
     if numbers:
-        check(len(numbers)==32 and len(cams)==11,'District coverage')
+        check(len(numbers)==32 and len(cams)==24,'District coverage')
         check(all(o.get('reference') and o.get('limits') for o in numbers.values()),'Sources')
         for o in numbers.values():
             check(o.data.attributes.get('sharp_edge') is not None and o.data.normals_domain!='POINT',
                   'Rounded architectural corners on '+o.name)
         for site in ('M11','Z11'):
-            roofs=[p for p in numbers[site].data.polygons if p.center.z>13 and p.area>195]
+            obj=numbers[site]
+            # M11 has a two-sided ceiling slab at 13.40..13.455 m, below its roof.
+            large=[p for p in obj.data.polygons if p.center.z>13 and p.area>195]
+            roofs=[p for p in large if obj.material_slots[p.material_index].name=='06 | Roof']
+            if site=='M11':
+                for z,direction in ((13.4,-1),(13.455,1)):
+                    slab=[p for p in large if abs(p.center.z-z)<.001]
+                    check(len(slab)>=2 and all(not p.use_smooth and p.normal.z*direction>.999 for p in slab),
+                          'Incorrect dining ceiling at '+str(z))
             check(roofs and all(not p.use_smooth and p.normal.z>.999 for p in roofs),
                   'Roof must be horizontal, flat shaded and face up on '+site)
         check({'sky.hdr','leaves.png','signs.png'}<=set(images),'Packed site textures')
@@ -54,7 +62,7 @@ def validate(folder, views):
         check(proxy.hide_render and len(proxy.data.polygons)==979*80,'Crown proxy count')
         data['building_ids']=sorted(numbers)
     else:
-        check(len(cams)==6,'Workshop coverage')
+        check(len(cams)==13,'Workshop coverage')
         for site in ('M11','Z11','Bike'):
             near,far=[bpy.data.collections[site+suffix] for suffix in ('_near','_far')]
             check(near.objects and far.objects and not near.hide_render and far.hide_render,'LOD groups')

@@ -275,6 +275,7 @@ struct Mesh {
     #include "courts.inl"
     #include "residential_gardens.inl"
     #include "arbor.inl"
+    #include "threshold.inl"
     void building(const Building& b,bool high) {
         if (b.kind=="hall") {
             atelier().place(data,b.id+(high?"_near":"_far"),xyz(b.center,0));
@@ -325,6 +326,112 @@ std::vector<Building> loadBuildings() {
 }
 } // namespace
 
+// Match the door frames used by dining.py. Walk heights are independent of
+// the chosen bookmark, so a free-flight approach can also land on a gallery.
+float walkingSurface(vec2 p,float eye) {
+    const float feet=eye-1.7f;
+    static const HallSide sw(false,10),ne(false,3),eastEntry(true,3);
+    auto local=[&](const HallSide& f) {
+        return vec2(glm::dot(p-f.c,f.u),glm::dot(p-f.c,f.n));
+    };
+    auto ramp=[](float t,float lo,float hi){return glm::clamp((t-lo)/(hi-lo),0.f,1.f);};
+    auto a=local(sw);
+    float x=a.x,d=-a.y;
+    // M11 southwest: two storeys of stairs overlap in plan. Use the previous
+    // foot elevation to distinguish the upper gallery from the street flight.
+    if(x>=-8.14f && x<=1.96f && d<0 && d>=-2.78f && feet>6.815f) return 9.08f;
+    if(x>=-8.105f && x<=-2.875f && d>=-8.77f && d<=-2.75f && feet>6.815f) return 9.08f;
+    if(x>=-2.9f && x<=2.005f && d>=-8.66f && d<=-6.10f && feet>5.7f)
+        return 6.61f+2.47f*ramp(-x,-1.1f,2.9f);
+    if(x>=-.13f && x<=1.91f && d>=-6.10f && d<=-2.87f && feet>2.27f)
+        return 4.55f+2.06f*ramp(-d,2.87f,6.1f);
+    if(x>=-8.17f && x<=1.89f && d>=-2.94f && d<0 && feet>2.27f) return 4.55f;
+    if(x>=-7.36f && x<=-.58f && d<0 && d>=-11.63f) {
+        if(d< -6.79f) return .06f+2.88f*ramp(d,-11.63f,-6.79f);
+        if(d< -5.73f) return 2.94f;
+        return 4.55f-1.61f*ramp(-d,2.94f,5.73f);
+    }
+    // The opposite entrance faces a different direction. Its landing is
+    // 5 cm above the dining floor, with a gentle fall inside the doorway.
+    const vec2 end=local(ne);
+    static const float neDoor=4.62f-glm::length(hallOutline(false)[3]-ne.c);
+    const float offset=end.x-neDoor;
+    if(fabsf(offset)<=4.23f && end.y<=12.92f && end.y>=-4.f) {
+        if(end.y>8.56f) return .08f+2.42f*ramp(-end.y,-12.92f,-8.56f);
+        if(end.y>7.32f) return 2.50f;
+        if(end.y>3.58f) return 2.50f+2.10f*ramp(-end.y,-7.32f,-3.58f);
+        if(end.y>=0 || (feet>2.27f && feet<6.815f))
+            return 4.60f-.05f*ramp(-end.y,0,4);
+    }
+    static const Path annex={{0,108},{24,108},{24,127.5f},{10.59f,135.64f},{6.94f,127.94f}};
+    if(feet>2.27f && d>=0 &&
+       ((d<=52 && fabsf(x)<=11) || (d>=52 && d<=76 && fabsf(x)<=19) ||
+        (d>=76 && d<=108 && x>=-9 && x<=19) || (d>=108 && inside(vec2(x,d),annex)))) {
+        // The two indoor return stairs are identical after a half-turn.
+        const float lateral=d<52 ? x-8.f : 16.f-x;
+        const float run=d<52 ? d-19.f : 96.f-d;
+        if(fabsf(lateral)<=2 && run>=0 && run<=5.8f) {
+            float t=ramp(run,0,4.2f);
+            return 4.55f+2.265f*(lateral<0?t:2.f-t);
+        }
+        return feet<6.815f?4.55f:9.08f;
+    }
+    a=local(eastEntry);
+    // Z11 eastern straight runs and the northern return stair. The openings,
+    // intermediate landings and finish heights match zhishan_public.py.
+    x=a.x; d=-a.y;
+    auto level=[&](float base){return feet<2.97f?base:feet<7.32f?5.12f:9.52f;};
+    if(x>=2.44f && x<=28.1f && d>=.769f && d<4.54f)
+        return .944f+2.088f*(ramp(x,3,7.25f)+ramp(x,8.65f,12.9f))+
+                2.2f*(ramp(x,14.9f,19.15f)+ramp(x,20.55f,24.8f));
+    static const HallSide northEntry(true,1);
+    auto q=local(northEntry);
+    if(q.x>=-13.43f && q.x<11.8f && q.y<=4.18f && q.y>=-5.04f) {
+        if(q.y>1.32f) return .048f+.502f*ramp(4.175f-q.y,0,1.205f);
+        if(q.x>=-13.13f && q.x< -8.92f && q.y<-.811f) {
+            float t=ramp(-q.y,.811f,3.871f);
+            if(q.x>=-11.027f)t=2.f-t;
+            float lower=.55f+2.285f*t,upper=5.12f+2.2f*t;
+            return fabsf(feet-lower)<fabsf(feet-upper)?lower:upper;
+        }
+        return level(.55f);
+    }
+    if(q.x>=-2.01f && q.x<=5.1f && q.y< -5.04f && x>=30 && x<=39.32f)
+        return level(.55f+.394f*ramp(-q.y-5.04f,0,(8.771516f-.25547947f*q.x)/.96681448f));
+    // West portico, splayed vestibule and the stair alongside it. Never
+    // project the old rectangular dining floor through the inclined wall.
+    static const HallSide westEntry(true,5);
+    const auto w=local(westEntry);
+    const float s=w.x, depth=-w.y;
+    if(s>=-5.12f && s<=1.55f && depth>=-1.52f && depth<.15f)
+        return .044f+.90f*ramp(depth,-1.52f,.15f);
+    if(s>=-5.12f && s<=17.7f && depth>=.15f && depth<=3.821f)
+        return .944f+4.176f*ramp(s,2.43f,9.76f);
+    if(s>=9.9f && s<=11.98f && depth>3.82f && depth<=4.53f) return 5.12f;
+    static const Path vestibule={{-5.01f,3.81f},{1.51f,3.81f},{5.65f,4.896f},{1.57f,8.59f}};
+    if(d>40.90f && inside(vec2(s,depth),vestibule)) return .944f;
+    if(x>=-23 && x<=30 && d>=4.54f && d<=40.91f && depth>=4.519f) return level(.944f);
+    if(a.x>=-23 && a.x<=2.45f && a.y>=-36.52f && a.y<=.551f)
+        return .098f+.846f*glm::clamp((.55f-a.y)/2.24f,0.f,1.f);
+    static const auto blocks=loadBuildings();
+    for(auto& b:blocks) if(b.kind=="dorm" && b.contains(p,0)) {
+        float along=glm::dot(p-b.center,b.axis),across=glm::dot(p-b.center,side(b.axis));
+        bool special=b.id=="Z1" || b.id=="Z2" || b.id=="Z4";
+        float base=special?.16f:.18f;
+        float fromEnd=b.width*.5f-std::abs(along);
+        if(fromEnd>(special?6.74f:4.27f) && fabsf(across)<(special?5.2f:4.35f)) return .074f;
+        float offset=along<0?across:-across;
+        float dep=3.4f-fromEnd;
+        if(((b.id=="Z1" && along<0) || (b.id=="Z2" && along>0)) &&
+           dep<0 && dep>=-2.46f && std::abs(offset)<2.35f) {
+            float t=glm::clamp((offset+1.315f)/2.63f,0.f,1.f);
+            base+=(dep> -1.26f?t:2.f-t)*1.575f;
+        }
+        return glm::clamp(base+3.15f*roundf((feet-base)/3.15f),.16f,19.08f);
+    }
+    return underpass::surface(p,eye);
+}
+
 bool Building::contains(vec2 p,float margin) const {
     vec2 delta=p-center;
     return std::abs(glm::dot(delta,axis))<width*.5f+margin &&
@@ -374,7 +481,7 @@ void Object::choose(float distance,bool lod) {
 }
 Scene::Scene():buildings(loadBuildings()) {
     ImGui::GetIO().Fonts->Build();
-    vertices.reserve(20500000);
+    vertices.reserve(24200000);
     Mesh mesh{vertices};
     boundary=trace({{1130,955},{1227,861},{1312,782},{1360,750},{1413,729},
         {1436,956},{1541,952},{1561,1170},{1464,1182},{1372,1222},{1228,1079}});
@@ -395,7 +502,7 @@ Scene::Scene():buildings(loadBuildings()) {
         for (size_t i=1;i<path.size();++i) {
             vec2 a=path[i-1],b=path[i],u=glm::normalize(b-a);
             for (float j=4;j<glm::length(b-a)-3;j+=8)
-                if(glm::distance(a+u*j,mapPoint(1262,838))>51.f)
+                if(!(roads.size()==2 && i==4) && glm::distance(a+u*j,mapPoint(1262,838))>51.f)
                     mesh.rect(a+u*j,u,3.9f,.21f,.105f,ivory);
         }
     };
@@ -454,6 +561,7 @@ Scene::Scene():buildings(loadBuildings()) {
                     // across the ring would stand above the asphalt.
                     if(glm::distance(p,mapPoint(1429,1094))<36.35f) continue;
                     vec2 local=clinicLocal(p);
+                    if(road==0 && glm::distance(p,mapPoint(1435,961))<8.35f) continue;
                     if(road==5 && local.x>-33 && local.x<-23 && local.y>-32 && local.y<-24) continue;
                     if(road==0 && glm::distance(p,fenceCenter)<48 && glm::dot(p-fenceCenter,side(arcadeAxis))<-10) continue;
                     if(road==7 && glm::dot(p-firstPalm,palmAxis)>-4 &&
@@ -643,6 +751,7 @@ Scene::Scene():buildings(loadBuildings()) {
         mesh.islandPalms(circle+q,q.x,false);
         objects.push_back({high,mesh.since(start),xyz(circle+q,2),6});
     }
+    streetscape(mapPoint(1417,969),47.f,[&]{mesh.northThreshold();});
     streetscape(mapPoint(1418,1031),56.f,[&]{mesh.eastCourt();});
     streetscape(mapPoint(1391,1005),39.f,[&]{mesh.northCourt();});
     streetscape(mapPoint(1387,1043),54.f,[&]{mesh.westCourt();});
@@ -681,9 +790,10 @@ Scene::Scene():buildings(loadBuildings()) {
     rack(garden(9.27f,26.26f),garden.u,7,.063f,.84f,3);
     rack(eastHall(-34.f,13.06f),-eastHall.u,5,.045f,.94f,1);
     rack(eastHall(5.72f,12.57f),eastHall.u,6,.045f,.94f,2);
-    rack(west(6.51f,3.35f),west.u,10,.051f,.835f,1);
+    // Keep both the west doors and the first stair run clear of handlebars.
+    rack(west(9.45f,3.35f),west.u,7,.051f,.835f,1);
     rack(west(15.11f,3.56f),west.u,5,.051f,.834f,4);
-    rack(west(-3.67f,3.38f),west.u,7,.051f,.874f,1);
+    rack(west(-9.91f,3.38f),west.u,10,.051f,.874f,1);
     rack(west(-26.55f,3.55f),west.u,6,.051f,.88f,0);
     rack(west(27.94f,3.11f),west.u,5,.051f,.86f,3);
     rack(gate(17.17f,6.9f),gate.u,4,.054f,.875f,2);

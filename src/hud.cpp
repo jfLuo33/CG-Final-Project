@@ -338,11 +338,18 @@ void drawHud(const Scene& scene,App& app) {
     }
     bool peripheral=edgeView(app.preset) && !app.touring;
     if(plate) std::snprintf(stamp,sizeof(stamp),"%02d / %02d    J 下一处    Shift+J 上一处",app.studyCursor+1,int(study::views.size()));
+    if(plate && app.studyCursor>=study::aisleStart)
+        std::snprintf(stamp,sizeof(stamp),"饭堂连通    J 下一处    Enter 穿行");
+    else if(plate && app.studyCursor>=study::clubStart)
+        std::snprintf(stamp,sizeof(stamp),"%02d / %02d    Z 下一处    Shift+Z 上一处",app.studyCursor-study::clubStart+1,study::aisleStart-study::clubStart);
+    else if(plate && app.studyCursor>=study::fieldStart)
+        std::snprintf(stamp,sizeof(stamp),"%02d / %02d    M 下一处    Shift+M 上一处",app.studyCursor-study::fieldStart+1,study::clubStart-study::fieldStart);
+    if(plate && app.studyCursor==24) std::snprintf(stamp,sizeof(stamp),"Enter 饭堂穿行     M 实拍机位");
     if(plate && (app.studyCursor==13 || app.studyCursor==14))
         std::snprintf(stamp,sizeof(stamp),"%02d / %02d    %s    ·    J 下一处",app.studyCursor+1,
                       int(study::views.size()),app.studyCursor==13?"楼号待核":"按文字推测");
-    label(d,{56,36},plate?study::views[app.studyCursor].title:fieldView?field::views[app.fieldCursor].name:peripheral?edgeViews[app.preset-edgeStart].name:survey?surveyViews[app.preset-surveyStart].title:closeup?closeups[app.preset-18]:comparing?sites[app.preset-7]:"东校园生活区",ink,24,bold);
-    label(d,{57,70},plate||fieldView?stamp:peripheral?"周边参考    ·    X 下一处":survey?stamp:closeup?"精修近景    ·    C 切换机位":comparing?"实拍对照    ·    P 切换视角":app.mouseLook?"自由飞行    ·    Esc 解锁鼠标":(app.touring || app.camera.plan)?
+    label(d,{56,36},app.touring && app.passage?(app.passage==1?"三饭 · 西门至东门":app.passage==2?"三饭 · 西外梯到二楼":app.passage==3?"三饭 · 东门至北门":app.passage==4?"二饭 · 两端贯通":"二饭 · 上楼与下楼"):plate?study::views[app.studyCursor].title:fieldView?field::views[app.fieldCursor].name:peripheral?edgeViews[app.preset-edgeStart].name:survey?surveyViews[app.preset-surveyStart].title:closeup?closeups[app.preset-18]:comparing?sites[app.preset-7]:"东校园生活区",ink,24,bold);
+    label(d,{57,70},app.touring && app.passage?"Enter 下一条    方向键接管":plate||fieldView?stamp:peripheral?"周边参考    ·    X 下一处":survey?stamp:closeup?"精修近景    ·    C 切换机位":comparing?"实拍对照    ·    P 切换视角":app.mouseLook?"自由飞行    ·    Esc 解锁鼠标":(app.touring || app.camera.plan)?
         "中山大学   /   广州校区   ·   四园":app.walking?"步行    ·    Q / E 恢复飞行":"按住鼠标拖动转头    ·    F 锁定",muted,15);
     ImGui::End();
     if (app.touring) {
@@ -427,14 +434,14 @@ void drawHud(const Scene& scene,App& app) {
     if (button("拍摄点",x+537,h-74,76,43,guide)) app.jump(6);
     if (button("补拍 N",x+615,h-74,92,43,field::active(app.preset))) app.jump(field::cycle(app.fieldCursor));
     if (button("自动巡游",x+709,h-74,99,43,false)) {
-        app.touring=true; app.selected=0; app.time=0; app.station=-1; app.mouseLook=false;
+        app.passage=0; app.touring=true; app.selected=0; app.time=0; app.station=-1; app.mouseLook=false;
     }
     ImGui::End();
     if (!guide && !app.camera.plan && w>1320 && h>630) {
         panel("help",22,h-132,228,112);
         d=ImGui::GetWindowDrawList();
         label(d,{38,h-120},"方向键移动    拖动转头",ink,16);
-        label(d,{38,h-94},"单击选楼    V 视频    H 隐藏",muted,15);
+        label(d,{38,h-94},"Enter 饭堂穿行    H 隐藏",muted,15);
         if (button("锁定鼠标 F",36,h-68,111,34,false)) app.toggleLook();
         if (button(app.walking?"飞行 G":"步行 G",152,h-68,84,34,app.walking)) app.toggleWalk();
         ImGui::End();

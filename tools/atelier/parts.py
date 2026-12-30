@@ -269,11 +269,18 @@ class Facade:
                     self.rod(SILVER,(j,d+.09,y+.08),(j,d+.30,y+.18),.014,5)
                 self.box(frame,(l+r)/2,d+.36,y-.022,r-l,.055,.057)
 
-    def entrance(self,x,d,z,width,n,frame=BRONZE):
+    def entrance(self,x,d,z,width,n,frame=BRONZE,open_center=False):
         """Independent double doors with push bars, kick plates and upper lights."""
         step = width/n
         for i in range(n):
             u=x+(i+.5-n*.5)*step
+            if open_center and self.high and i==n//2:
+                self.window(u,d,z+2.39,step-.02,.54,2,(),frame,PANE,None,.065)
+                for k in (-1,1):
+                    leaf=self.sub(self.label+' | open doors',u+k*step*.48,d,z,k*pi*.5)
+                    leaf.window(.56,0,0,1.12,2.36,1,(),frame,PANE,None,.051)
+                    leaf.box(SILVER,.55,.13,1.02,1.07,.061,.052)
+                continue
             self.window(u,d,z,step-.02,2.93,2,(.805,),frame,PANE,None,.078)
             if not self.high:
                 continue

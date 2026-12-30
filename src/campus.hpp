@@ -63,6 +63,7 @@ struct Scene {
     bool clear(vec2 p, float margin) const;
 };
 
+float walkingSurface(vec2 p,float eye);
 struct Camera {
     vec3 eye, target;
     bool plan = false;
@@ -98,7 +99,7 @@ struct App {
     Camera camera;
     float speed = 8.f;
     int station = -1, surveyCursor = -1, photoCursor = -1, detailCursor = -1, edgeCursor = -1, fieldCursor = -1;
-    int studyCursor = -1;
+    int studyCursor = -1, passage = 0;
     bool walking = false;
     void toggleWalk();
     void toggleLook();

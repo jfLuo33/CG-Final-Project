@@ -36,7 +36,7 @@ mat4 Camera::viewProjection(float aspect) const {
         return glm::ortho(-y*aspect,y*aspect,-y,y,.5f,2200.f)*view;
     }
     // At aerial distance a ground-level near plane wastes depth precision on empty air.
-    float nearPlane=glm::clamp(eye.y-40.f,.32f,170.f);
+    float nearPlane=glm::clamp(eye.y-40.f,.095f,170.f);
     return glm::perspective(glm::radians(verticalFov),aspect,nearPlane,3500.f)*view;
 }
 void App::jump(int index) {
@@ -139,7 +139,7 @@ void App::toggleWalk() {
     if(camera.plan || camera.eye.y>45.f) jump(4);
     touring=false;
     vec3 look=glm::normalize(camera.target-camera.eye);
-    camera.eye.y=underpass::surface(xz(camera.eye),camera.eye.y)+1.70f;
+    camera.eye.y=walkingSurface(xz(camera.eye),camera.eye.y)+1.70f;
     camera.target=camera.eye+look*10.f;
     walking=true;
 }
@@ -159,6 +159,30 @@ void App::focus(const Building& b) {
     }
     float d=std::max(b.width,b.depth);
     camera={xyz(b.point(-.42f*d,1.08f*d),d*.5f+13),xyz(b.center,9)};
+}
+#include "dining_paths.inl"
+static vec3 walkNode(vec3 v) { return xyz(mapPoint(v.x,v.y),v.z+1.7f); }
+// Keep the camera on the checked centreline. Smooth the gaze, never cut a corner.
+static void passageCamera(App& app,float dt) {
+    const auto& path=walks.at(app.passage-1);
+    auto sample=[&](float distance) {
+        vec3 p=walkNode(path.front());
+        for(size_t i=1;i<path.size();++i) {
+            vec3 q=walkNode(path[i]);
+            float len=glm::length(q-p);
+            if(distance<=len)return glm::mix(p,q,distance/len);
+            distance-=len; p=q;
+        }
+        return p;
+    };
+    app.time+=dt*2.58f;
+    vec3 eye=sample(app.time),ahead=sample(app.time+1.74f),prev=sample(app.time-.99f);
+    vec3 look=ahead-prev;
+    if(glm::length(look)>.001f) {
+        look.y=look.y*.70f-.062f*glm::length(look);
+        app.camera={eye,eye+glm::normalize(look),false,70};
+    }
+    if(glm::distance(eye,walkNode(path.back()))<.005f) {app.touring=false;app.walking=true;}
 }
 void App::tour(float phase) {
     walking=false;
@@ -253,6 +277,7 @@ void fly(App& app,Held held,float dt,vec2 mouse,float scrollAmount) {
         if (!moving) return;
         app.jump(0);
     }
+    if(app.touring && app.passage) app.walking=true;
     app.touring=false;
     app.station=-1;
     app.preset=-1;
@@ -268,7 +293,7 @@ void fly(App& app,Held held,float dt,vec2 mouse,float scrollAmount) {
     if (held(GLFW_KEY_LEFT_CONTROL)||held(GLFW_KEY_RIGHT_CONTROL)) speed*=.22f;
     vec3 delta=right*motion.x+up*motion.y+forward*motion.z;
     cam.eye+=delta/std::max(1.f,glm::length(delta))*speed*dt+forward*(scrollAmount*speed*.35f);
-    float ground=underpass::surface(xz(cam.eye),cam.eye.y);
+    float ground=app.walking?walkingSurface(xz(cam.eye),cam.eye.y):underpass::surface(xz(cam.eye),cam.eye.y);
     cam.eye.y=app.walking?ground+1.70f:glm::clamp(cam.eye.y,ground+.4f,1250.f);
     cam.target=cam.eye+look*10.f;
 }
@@ -289,7 +314,15 @@ void input(GLFWwindow* window,App& app,float dt,vec2 cursor,bool focused,bool ca
         else glfwSetWindowShouldClose(window,1);
         return;
     }
+    if(pressed(ImGuiKey_Enter)) {
+        app.passage=app.passage%int(walks.size())+1;
+        app.time=0; app.touring=true; app.walking=false; app.mouseLook=false;
+        app.preset=-1; app.selected=0; app.station=-1;
+        app.day.seek(765);app.day.running=false;pointer.cancel();
+    }
     if (pressed(ImGuiKey_N)) app.jump(field::cycle(app.fieldCursor,io.KeyShift?-1:1));
+    if (pressed(ImGuiKey_Z)) app.jump(study::clubCycle(app.studyCursor,io.KeyShift?-1:1));
+    if (pressed(ImGuiKey_M)) app.jump(study::fieldCycle(app.studyCursor,io.KeyShift?-1:1));
     if (pressed(ImGuiKey_J)) app.jump(study::cycle(app.studyCursor,io.KeyShift?-1:1));
     if (pressed(ImGuiKey_X)) app.jump(nextEdge(app.edgeCursor));
     if (pressed(ImGuiKey_V)) app.jump(nextSurvey(app.surveyCursor));
@@ -308,11 +341,12 @@ void input(GLFWwindow* window,App& app,float dt,vec2 cursor,bool focused,bool ca
         enterViewpoint(app,app.station,!app.reverse);
     if (pressed(ImGuiKey_Space)) {
         if (app.touring) app.jump(0);
-        else { app.touring=true; app.time=0; app.selected=0; app.station=-1; app.mouseLook=false; }
+        else { app.passage=0; app.touring=true; app.time=0; app.selected=0; app.station=-1; app.mouseLook=false; }
     }
     if (pressed(ImGuiKey_F)) {pointer.cancel(); app.toggleLook();}
     if (pressed(ImGuiKey_G)) app.toggleWalk();
-    if (app.touring) {
+    if(app.touring && app.passage) passageCamera(app,dt);
+    else if (app.touring) {
         app.time=std::fmod(app.time+dt,39.f);
         app.tour(app.time/39.f);
     }
@@ -535,6 +569,24 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
         sample(400,260);
         tap(ImGuiKey_J);
         ensure(simulation.preset==study::first,"J forward wrap");
+        tap(ImGuiKey_M);
+        ensure(simulation.studyCursor==study::fieldStart,"M start");
+        io.AddKeyEvent(ImGuiMod_Shift,true);
+        tap(ImGuiKey_M);
+        ensure(simulation.studyCursor==study::clubStart-1,"Shift+M wrap");
+        io.AddKeyEvent(ImGuiMod_Shift,false);
+        sample(400,260);
+        tap(ImGuiKey_M);
+        ensure(simulation.studyCursor==study::fieldStart,"M forward wrap");
+        tap(ImGuiKey_Z);
+        ensure(simulation.studyCursor==study::clubStart,"Z entry");
+        io.AddKeyEvent(ImGuiMod_Shift,true);
+        tap(ImGuiKey_Z);
+        ensure(simulation.studyCursor==study::aisleStart-1,"Shift+Z wrap");
+        io.AddKeyEvent(ImGuiMod_Shift,false);
+        sample(400,260);
+        tap(ImGuiKey_Z);
+        ensure(simulation.studyCursor==study::clubStart,"Z wrap");
         tap(ImGuiKey_H);
         ensure(!simulation.showHud,"Clean view shortcut");
         tap(ImGuiKey_T);
@@ -544,9 +596,28 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
         tap(ImGuiKey_F);
         sample(400,260,false);
         ensure(!simulation.mouseLook && !pointer.captured(false),"Focus-loss release failed");
+        for(int i=1;i<=int(walks.size());i++) {
+            tap(ImGuiKey_Enter);
+            ensure(simulation.touring && simulation.passage==i,"Dining walk hotkey");
+            for(int tick=0;tick<9000 && simulation.touring;tick++){
+                const auto prev=simulation.camera.eye;
+                passageCamera(simulation,1.f/60);
+                ensure(glm::distance(prev,simulation.camera.eye)<.046f &&
+                       glm::distance(simulation.camera.eye,simulation.camera.target)>.97f,
+                       "Dining walk camera jump or invalid view");
+            }
+            ensure(simulation.walking && !simulation.touring &&
+                   glm::distance(simulation.camera.eye,walkNode(walks[i-1].back()))<.01f,
+                   "Dining walk arrival");
+        }
+        tap(ImGuiKey_Enter);
+        ensure(simulation.passage==1 && simulation.touring,"Dining walk wrap");
+        tap(ImGuiKey_G);
+        ensure(simulation.walking && !simulation.touring,"Dining walk takeover");
+        report<<"Enter tours, uninterrupted camera movement, arrival, wrap and walking takeover PASS\n";
         io.ConfigInputTrickleEventQueue=oldTrickle;
         pointer=Pointer{};
-        report<<"ImGui input: both drag buttons, F/V, locked rotation, G/V/X/N, J, Shift+J, H, T, Esc and focus loss PASS\n";
+        report<<"ImGui input: both drag buttons, F/V, locked rotation, G/V/X/N, J, Shift+J, M, Shift+M, Z, Shift+Z, H, T, Esc and focus loss PASS\n";
     }
     int photos=0;
     for (int i=0;i<int(viewpoints.size());++i) {
@@ -594,7 +665,7 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
             ensure(visit.studyCursor==int(i) && visit.day.minutes==view.minutes &&
                    !visit.day.running && glm::length(visit.camera.eye-view.camera().eye)<.001f &&
                    glm::distance(visit.camera.eye,visit.camera.target)>1.f,"Architecture camera setup");
-            const unsigned hall=i<4?11:(i<=8 || i==19)?32:0;
+            const unsigned hall=(i<4 || (i>=26 && i<=30) || (i>=47 && i<53))?11:(i<=8 || i==19 || i==24 || i==25 || i>=study::clubStart)?32:0;
             int centre=renderer.pick(scene,visit,w,h,w/2,h/2);
             int count=0;
             if(hall) {
@@ -607,8 +678,74 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
             table<<i+1<<','<<view.file<<','<<(hall?scene.buildings.at(hall-1).id:"")<<','
                  <<count<<','<<w*h<<','<<centre<<'\n';
         }
+        for(int i=20;i<int(study::views.size());++i) {
+            if(i==31 || i==32)continue;
+            visit.jump(study::first+i);
+            float before=visit.camera.eye.y;
+            visit.toggleWalk();
+            ensure(fabsf(before-visit.camera.eye.y)<.04f,"Indoor walk: "+std::string(study::views[i].file));
+        }
+        const auto mBase=mapPoint(1335.5f,976.5f);
+        const auto right=glm::normalize(vec2(7,13));
+        float y=1.7f;
+        auto walk=[&](float x,float depth) {
+            float next=walkingSurface(mBase+x*right-depth*side(right),y)+1.7f;
+            ensure(fabsf(next-y)<.19f,"Abrupt dining stair");
+            y=next;
+        };
+        for(int i=-120;i<=20;++i) walk(-3.32f,i*.1f);
+        ensure(fabsf(y-6.25f)<.01f,"SW stair arrival");
+        for(int i=20;i<=240;++i) walk(7,i*.1f);
+        for(int i=240;i>=174;--i) walk(9,i*.1f);
+        ensure(fabsf(y-10.78f)<.01f,"Dining stair arrival");
+        for(int i=174;i<=240;++i) walk(9,i*.1f);
+        for(int i=240;i>=20;--i) walk(7,i*.1f);
+        ensure(fabsf(y-6.25f)<.01f,"Dining stair descent");
+        report<<"M11 approach, upper stair ascent and descent PASS\n";
+        auto traceZ=[&](vec2 origin,vec2 u,std::initializer_list<vec3> path) {
+            auto previous=*path.begin();
+            float h=previous.z;
+            for(auto dest:path) {
+                int steps=1+int(glm::length(vec2(dest-previous))*10);
+                for(int k=1;k<=steps;k++) {
+                    vec3 q=glm::mix(previous,dest,float(k)/steps);
+                    float next=walkingSurface(origin+u*q.x-side(u)*q.y,h+1.7f);
+                    ensure(fabsf(h-next)<.18f,"Z11 stair discontinuity "+std::to_string(q.x)+","+std::to_string(q.y)+" from "+std::to_string(h)+" to "+std::to_string(next));
+                    h=next;
+                }
+                ensure(fabsf(h-dest.z)<.03f,"Z11 landing elevation "+std::to_string(dest.x)+","+std::to_string(dest.y)+" expected "+std::to_string(dest.z)+" got "+std::to_string(h));
+                previous=dest;
+            }
+        };
+        traceZ(mapPoint(1418,1031.5f),glm::normalize(vec2(-4,-63)),
+               {{-2,-.55f,.098f},{-2,2.63f,.944f},{13.87f,2.63f,5.12f},{13.87f,8,5.12f},
+                {13.87f,2.63f,5.12f},{26,2.63f,9.52f},{26,6,9.52f},{0,6,9.52f},{0,31,9.52f},
+                {0,6,9.52f},{26,6,9.52f},{26,2.63f,9.52f},{-2,2.63f,.944f}});
+        traceZ(mapPoint(1391,1005),glm::normalize(vec2(-3,1)),
+               {{-12,0,.55f},{-12,4.3f,2.835f},{-10,4.3f,2.835f},{-10,0,5.12f},
+                {-12,0,5.12f},{-12,4.3f,7.32f},{-10,4.3f,7.32f},{-10,0,9.52f},
+                {1.67f,0,9.52f},{1.67f,15,9.52f},{1.67f,0,9.52f},{-10,0,9.52f},
+                {-10,4.3f,7.32f},{-12,4.3f,7.32f},{-12,0,5.12f},{-10,0,5.12f},
+                {-10,4.3f,2.835f},{-12,4.3f,2.835f},{-12,0,.55f},{1.67f,0,.55f},{1.67f,15,.944f}});
+        report<<"Z11 east stair, north return stair, 2F and 3F arrivals, hall and descent PASS\n";
+        report<<"31 courtyard, gallery and dining floor heights PASS\n";
+        for(const auto& path:walks) for(bool reverse:{false,true}) {
+            auto at=[&](size_t i){return walkNode(path[reverse?path.size()-1-i:i]);};
+            float eye=at(0).y;
+            for(size_t j=1;j<path.size();++j) {
+                vec3 a=at(j-1),b=at(j);
+                int steps=1+int(glm::distance(a,b)*16);
+                for(int k=0;k<=steps;k++) {
+                    vec3 p=glm::mix(a,b,float(k)/steps);
+                    float y=walkingSurface(xz(p),eye)+1.7f;
+                    ensure(fabsf(p.y-y)<.086f && fabsf(y-eye)<.13f,"Passage step at "+std::to_string(p.x)+","+std::to_string(p.z)+" expected "+std::to_string(p.y)+" got "+std::to_string(y));
+                    eye=y;
+                }
+            }
+        }
+        report<<"Five through routes in both directions, floor height every 6.25 cm PASS\n";
         ensure(bool(table.flush()),"Cannot save architecture.csv");
-        report<<study::views.size()<<" architecture cameras and 10 dining hall centre picks PASS\n";
+        report<<study::views.size()<<" architecture cameras and 42 dining hall centre picks PASS\n";
     }
     for (int index=1;index<=4;++index) {
         app.jump(index);
@@ -935,7 +1072,7 @@ void run(const std::string& mode) {
     const auto checkedTriangles=mode=="--check"?checkMesh(scene):0;
     Renderer renderer(scene);
     App app;
-    app.jump(live?study::first:4);
+    app.jump(live?study::first+study::westStart:4);
     if(live) app.day.running=true;
     app.live=live;
     int w,h;

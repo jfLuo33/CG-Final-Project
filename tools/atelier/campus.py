@@ -52,7 +52,7 @@ def paint(idx):
         bs.inputs['Roughness'].default_value=.74
     if name in ('Lamp','Fixture'):
         join(colour,bs.inputs['Emission Color'])
-        bs.inputs['Emission Strength'].default_value=.671
+        bs.inputs['Emission Strength'].default_value=9. if name=='Fixture' else .671
 
     def texture(path,x,y,mask=False):
         tex=add('TexImage',x,y)
@@ -359,7 +359,10 @@ def create(target):
         for slot,value in [(1,.641-sky),(2,sky)]:
             strength.inputs[slot].default_value=value
             strength.inputs[slot].keyframe_insert(data_path='default_value',frame=index)
-    s.view_settings.exposure=.23
+    # The shaded gallery and dark ceilings need a longer exposure than the plaza.
+    for frame,ev in ((1,.23),(11,.23),(12,.84),(13,1.24),(14,1.89),(15,.29),(16,1.42),(17,.23),(18,.83),(19,1.5),(20,1.15),(21,1.31),(22,.84),(23,.32),(24,1.98)):
+        s.view_settings.exposure=ev
+        s.view_settings.keyframe_insert(data_path='exposure',frame=frame)
     for node in list(world.nodes):
         if node.type in ('TEX_COORD','SEPRGB','SEPXYZ','VALTORGB'):
             world.nodes.remove(node)
@@ -379,6 +382,19 @@ def create(target):
     street('09 | Z1 | courtyard',(1496.83,989.92,11.56),(1505.92,983.37,9.46),63)
     street('10 | Mingde | arcade',(1244.99,857.25,1.74),(1254.17,857.16,3.73),50)
     street('11 | Central garden',(1449.84,1101.21,1.93),(1422.89,1090.31,4.21),45)
+    street('12 | 至善园 1 号 · 红砖天井',(1493.1216,986.19425,1.774),(1513.85745,986.32945,7.79),72)
+    street('13 | 至善园 1 号 · 四楼外廊',(1510.63784,989.49032,11.31),(1502.67349,990.26374,10.92),73)
+    street('14 | 三饭 · 长桌、商铺与卡座',(1406.246912,1039.842137,2.644),(1405.228993,1025.846254,2.53),68)
+    street('15 | 二饭 · 自选餐岛',(1341.663298,971.37142,6.25),(1344.188043,967.813705,5.89),73)
+    street('16 | 三楼 · 吊灯与木桌',(1347.923163,969.810604,10.78),(1360.494018,963.041682,10.78),68)
+    street('17 | 生活区 · 门岗（推定）',(1424.09563,965.98895,1.7),(1436.98907,961.88323,1.82),53)
+    street('18 | 三饭 · 东侧梯口',(1416.3701, 1032.70893, 2.644),(1415.87504, 1024.91173, 5.75),68)
+    street('19 | 二楼 · 原第四食堂（推定）',(1413.08026, 1022.84273, 6.82),(1401.28915, 1029.97516, 6.42),67)
+    street('20 | 至善学生活动中心 · 门厅（推定）',(1413.4488, 1020.50177, 11.22),(1410.78923, 1024.73686, 11.29),70)
+    street('21 | 活动中心 · 多功能厅（推定）',(1406.13357, 1032.25342, 11.22),(1393.9774, 1033.02524, 11.27),61)
+    street('22 | 三饭 · 北门折返梯',(1398.03658, 1001.64799, 2.25),(1399.16684, 1005.03876, 4.16),74)
+    street('23 | 三饭 · 西门与外楼梯',(1380.912666, 1050.814469, 1.7),(1389.222495, 1043.202289, 5.16),52)
+    street('24 | 三饭 · 餐具回收与西门',(1398.545472, 1043.576349, 2.644),(1393.909952, 1044.588239, 2.646),74)
     rig.finish((68.9,-13.2,5.),555.,True)
     s['units_note']='1 Blender unit = 1 m. East +X, north +Y, elevation +Z. Placement is approximate.'
     s['view_note']='Solid view shows simplified crowns. Render uses packed foliage and sign textures.'
@@ -391,4 +407,3 @@ if __name__=='__main__':
     args=sys.argv[sys.argv.index('--')+1:]
     SOURCE=Path(args[0]).resolve()
     create(Path(args[1]).resolve() if len(args)>1 else SOURCE.parent/'Campus-District.blend')
-

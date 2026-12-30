@@ -509,6 +509,87 @@ void main() {
         vec3 bounce=vec3(.86,.93,1.)*3.7/(5.+dot(light,light));
         ambient=mix(ambient,.23*diffuseSky(N.y)+bounce,roof);
     }
+)GLSL"+R"GLSL(
+    // Real ceiling fixtures on the three surveyed levels. Evaluate the nearest
+    // cell of each row, in the same south-west and east frames as dining.py.
+    vec2 ms=world.xz-vec2(-37.975,-3.875), zs=world.xz-vec2(89.9,81.375);
+    vec2 m=vec2(dot(ms,vec2(.4740998,.8804711)),dot(ms,vec2(.8804711,-.4740998)));
+    vec2 z=vec2(dot(zs,vec2(-.0633645,-.9979905))+12.,dot(zs,vec2(-.9979905,.0633645))-4.52);
+    vec2 hall=z+vec2(-12.,4.52);
+    vec2 west=mat2(-.74227568,.67009463,-.67009463,-.74227568)*(hall-vec2(-14.79362435,48.30947038));
+    bool vestibule=west.y>3.83 && west.x> -5.08 && west.x<5.74 && hall.y>=40.87 &&
+        west.y<7.43+.724*west.x && west.y>3.41+.263*west.x;
+    bool third=((z.x>=-11.08 && z.x<42.12 && z.y>0. && z.y<36.47 && west.y>=4.496) || vestibule)
+        && world.y>=.935 && world.y<4.89;
+    bool ming=m.y>0. && m.y<135.9 && (m.y<52.?abs(m.x)<11.1:m.y<76.?abs(m.x)<19.1:m.y<108.?abs(m.x-5.)<14.1:abs(m.x-12.)<12.1) && world.y>4.54 && world.y<13.41;
+    if(ming || third) {
+        bool upper=ming && world.y>=9.07;
+        vec2 q=third?vec2(23.52-z.y,z.x-2.2):m;
+        float h=world.y-(third?.944:upper?9.08:4.55);
+        float ht=third?3.21:upper?3.46:4.11;
+        vec3 tone=upper?vec3(1.1,.917,.735):third?vec3(.972,.97,1.02):vec3(.977,1.,.986);
+        vec2 cell=mod(q-vec2(upper||third?0.:1.36,2.19)+vec2(3.75,1.97),vec2(7.5,3.94))-vec2(3.75,1.97);
+        if(third) cell.x=abs(cell.x)-1.65;
+        vec3 ray=vec3(-cell.x,ht-h,-cell.y);
+        vec3 axis=third?vec3(.9979905,0.,-.0633645):vec3(.4740998,0.,.8804711);
+        vec3 normal=vec3(dot(N,axis),N.y,dot(N,cross(Y,axis)));
+        float light=3.8/(2.75+dot(ray,ray));
+        float bounce=.43+.19*N.y+.078*smoothstep(0.,.47,h);
+        ambient=tone*(bounce+light*(.33+max(dot(normal,normalize(ray)),0.)));
+        sunlight*=.18;
+        if(!whiteModel && kind==20) emission=pow(base,vec3(2.2))*3.7;
+        if(!whiteModel && kind==0 && h<.015 && N.y>.98) {
+            if(third || upper) {
+                vec2 board=q/vec2(.163,1.54);
+                board.y+=floor(board.x)*.381;
+                float seam=max(grid(board.x,.009),grid(board.y,.0018));
+                float grain=mass(q*vec2(37.,1.82));
+                col*=.84+.21*grain+.12*valueNoise(floor(board))-.27*seam;
+            } else col*=1.-.38*max(grid(q.x/.66,.004),grid(q.y/.66,.004));
+            vec2 reflected=q-vec2(dot(V,axis),dot(V,cross(Y,axis)))*ht/max(.11,V.y);
+            vec2 r=mod(reflected-vec2(upper||third?0.:1.36,2.19)+vec2(3.75,1.97),vec2(7.5,3.94))-vec2(3.75,1.97);
+            if(third) r.x=abs(r.x)-1.65;
+            emission+=tone*(.117*exp(-dot(r,r)*1.61)+.037*exp(-dot(r,r)*.31));
+            float dx=abs(q.x);
+            float row=third?min(min(abs(q.x+5.76),abs(q.x+2.93)),abs(q.x-2.39-2.99*clamp(round((q.x-2.39)/2.99),0.,3.))):min(abs(dx-5.84),abs(dx-2.66));
+            float run=q.y-(third?7.43:12.18);
+            if(!third && run>14. && q.y<49.1)
+                ao*=1.-.53*(1.-smoothstep(.31,1.14,row))*(1.-smoothstep(3.12,4.16,abs(mod(run,8.748)-3.44)));
+        }
+    }
+    // Lighting for the stair, service hall and upper floors uses the Z11 facade frame.
+    bool stair=hall.x>2.43 && hall.x<28.21 && hall.y>.70 && hall.y<4.55;
+    float westBase=.944+4.176*clamp((west.x-2.43)/7.33,0.,1.);
+    stair=stair || (west.x> -5.08 && west.x<17.71 && west.y>.13 && west.y<3.83 &&
+        world.y>=westBase-.1 && world.y<westBase+3.30);
+    bool link=hall.x>30. && hall.x<39.3 && abs(hall.y-37.-.264*(hall.x-30.))<4.;
+    if (!third && world.y>.42 && world.y<13.71 &&
+        (stair || link || (hall.x> -20.82 && hall.x<=30. && hall.y>=4.54 && hall.y<40.97 && west.y>=4.49))) {
+        bool club=world.y>=9.48;
+        vec3 tone=club?vec3(1.08,.96,.81):vec3(.96,1.,1.03);
+        vec2 cell=mod(hall-vec2(0.,6.988)+vec2(3.,1.98),vec2(6.,3.96))-vec2(3.,1.98);
+        float high=world.y-(club?9.52:world.y>=5.06?5.12:.944);
+        float glow=3.6/(3.5+dot(cell,cell)+pow(max(0.,3.77-high),2.));
+        ambient=tone*(.47+.203*N.y+glow*(.44+.52*max(N.y,0.)));
+        if(stair)ambient+=vec3(.21,.186,.152)*daylight();
+        sunlight*=stair?.58:.12;
+        if(!whiteModel && kind==20)emission=pow(base,vec3(2.2))*2.21;
+        if(!whiteModel && kind==0 && N.y>.97 && high<.024 && !stair) {
+            if(club){
+                vec2 plank=hall/vec2(.177,1.64);
+                plank.y+=.48*floor(plank.x);
+                col*=.83+.29*mass(hall*vec2(31.,2.1))+.084*valueNoise(floor(plank))-.26*max(grid(plank.x,.009),grid(plank.y,.002));
+            } else col*=1.-.23*max(grid(hall.x/.72,.006),grid(hall.y/.72,.006));
+        }
+    }
+    // Warm light from the recessed west lobby onto the stone steps at night.
+    if(west.x> -6.5 && west.x<18. && west.y> -3. && west.y<3.84 && world.y<8.51) {
+        float edge=smoothstep(-2.56,.55,west.y);
+        float spread=1.-smoothstep(2.61,4.94,abs(west.x+1.75));
+        float lightFalloff=1.-smoothstep(2.96,3.56,world.y-westBase);
+        ambient+=vec3(.59,.481,.343)*(1.-daylight())*lightFalloff*
+                 (edge*spread+.17*edge)*(1.+.31*N.y);
+    }
     float sunTransmission=kind>=23 && kind<=25?.146:1.;
     vec3 result=col*ambient*ao+sunlight*(col*sunTransmission+min(D*vis*F,2.))+emission;
     vec3 R=reflect(-V,N);

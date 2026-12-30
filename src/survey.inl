@@ -7,6 +7,7 @@ void residence(const Building& b,bool high) {
     float w=b.width,d=b.depth*.5f,pitch=3.15f,H=b.floors*pitch+.18f;
     const int bays=int(w/4.1f);
     const float bay=w/bays, gap=4.35f,depth=d-gap;
+    courtKit(b,gap,4.27f,high);
     const bool passage=b.id=="M12";
     for(float s:{-1.f,1.f}) {
         vec2 u=b.axis*s,n=side(u),front=b.center+n*d;
@@ -31,13 +32,27 @@ void residence(const Building& b,bool high) {
                 else box(front-n*.07f,u,w-.48f,.15f,y,y+.18f,tile,StripTile);
                 box(front,u,w-.34f,.084f,y+1.04f,y+1.1f,metal?greenRail:alloy,Steel);
                 box(front-n*depth,u,w-.41f,.16f,y,y+.95f,tile,pink?Mosaic:StripTile);
+                if(high) {
+                    vec2 r=front-n*depth;
+                    box(r,u,w-.42f,.222f,y+.95f,y+1.012f,china,Mosaic);
+                    tube(xyz(r-u*(w*.5f-.23f),y+1.157f),xyz(r+u*(w*.5f-.23f),y+1.157f),.039f);
+                    for(int i=0;i<bays;++i) {
+                        vec2 t=r+u*(bay*(i+.5f)-w*.5f);
+                        tube(xyz(t,y+1),xyz(t,y+1.15f),.023f);
+                    }
+                }
                 if(pink) box(front,u,w-.38f,.22f,y+.92f,y+.986f,china,Mosaic);
             }
             for(int k=0;k<bays;++k) {
                 vec2 q=front+u*(bay*(k+.5f)-w*.5f);
                 if(passage && !j && k==bays/2) continue;
                 glass(q-n*1.638f,u,bay*.69f,y+.29f,y+2.55f,4,2);
-                glass(q-n*(depth-1.63f),-u,bay*.59f,y+.74f,y+2.51f,3,2);
+                vec2 inside=q-n*(depth-1.63f);
+                if(high && j) {
+                    innerDoor(inside-u*1.13f-n*.047f,u,y,false);
+                    glass(inside+u*.57f,-u,1.69f,y+.96f,y+2.43f,2,2);
+                    if(k%2==1) box(inside-n*.83f,u,1.06f,.14f,y+2.82f,y+2.89f,china,Fixture);
+                } else glass(inside,-u,bay*.59f,y+.74f,y+2.51f,3,2);
                 if(!high || !j) continue;
                 int mix=k*7+j*11+int(w)+int(s);
                 if(metal) {

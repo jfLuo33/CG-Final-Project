@@ -116,6 +116,7 @@ void dormEnd(const Building& b,float signEnd,bool entry,bool detail) {
     sign(door+normal*2.166f,u,3.023f,b.id[0]=='G'?b.name:(b.id=="Z1"?"至善园 ① 号":"至善园 ② 号"),.339f,china,sea);
 }
 #include "zhishan_shops.inl"
+#include "atrium.inl"
 void zhishan(const Building& b,bool detail) {
     float w=b.width,depth=b.depth*.5f;
     vec2 axis=b.axis;
@@ -126,7 +127,10 @@ void zhishan(const Building& b,bool detail) {
         vec2 u=axis*s,n=side(u);
         vec2 p=b.center+n*((depth+5.2f)*.5f);
         // The habitable strip stays behind two walkable balcony edges.
-        box(p,u,w,depth-8.3f,0,22.1f,{.59f,.51f,.43f},StripTile);
+        bool parking=(b.id=="Z1" || b.id=="Z2") && s>0;
+        if(parking) openParking(b,u,(depth+5.2f)*.5f,w*.5f,detail);
+        box(p,u,w,depth-8.3f,parking?3.15f:0.f,22.1f,{.59f,.51f,.43f},StripTile);
+        if(detail) box(b.center+n*6.788f,u,w,.082f,parking?3.15f:.16f,22.f,china,Mosaic);
         for (int j=0;j<=7;++j) {
             float y=.16f+j*pitch;
             box(p,u,w,depth-5.18f,y-.16f,y,china,Mosaic);
@@ -154,14 +158,21 @@ void zhishan(const Building& b,bool detail) {
                 if (detail) for (auto a:{outer,inner})
                     handrail(a-u*w*.5f,a+u*w*.5f,y+1.f,.20f);
             }
+            if(parking && !j) continue;
             for (int k=0;k<bays;++k) {
                 vec2 a=u*(w*((k+.5f)/bays-.5f));
                 vec2 q=outer+a-n*1.40f,r=inner+a+n*1.40f;
                 glass(q,u,3.31f,y+.29f,y+2.64f,4,2);
                 if (!detail) continue;
+                const int fromStair=bays-1-k;
+                if (b.id=="Z1" && s<0 && (fromStair==1 || (!j && (fromStair==2 || fromStair==3)))) {
+                    courtServiceBay(r,-u,y,j,w/bays,fromStair);
+                    if(j>0) dryingRack(q+n*.736f,u,y,w/bays,j);
+                    continue;
+                }
                 box(r-u*1.15f,u,1.f,.12f,y,y+2.38f,{.17f,.20f,.18f});
                 glass(r+u*.52f,-u,1.64f,y+.95f,y+2.43f,2,2);
-                corridorBay(r,u,y,j,k);
+                corridorBay(r,u,y,j,k,b.id=="Z1");
                 if (j>0) dryingRack(q+n*.736f,u,y,w/bays,j);
             }
         }
@@ -173,7 +184,12 @@ void zhishan(const Building& b,bool detail) {
                 box(r+n*(depth+.06f),u,.74f,.11f,3.23f,22.05f,sea);
                 for (int t=0;t<81;++t) box(r+n*(depth+.17f),u,.79f,.15f,3.3f+t*.23f,3.36f+t*.23f,china);
             }
-            if (k%3==0) limb(xyz(r+n*5.55f,0),xyz(r+n*5.55f,22.12f),.20f,.20f,10,Mosaic,china);
+            if (k%3==0) {
+                // Keep the walking strip clear. Piers carry the gallery edge below level two.
+                if(b.id=="Z1" || b.id=="Z2")
+                    box(r+n*5.45f,u,.32f,.34f,0,3.16f,china,Mosaic);
+                else limb(xyz(r+n*5.55f,0),xyz(r+n*5.55f,22.12f),.20f,.20f,10,Mosaic,china);
+            }
         }
         for(float end:{-1.f,1.f}) {
             if((end<0 && b.id=="Z1") || (end>0 && (b.id=="Z2" || b.id[0]=='G'))) continue;
@@ -196,49 +212,17 @@ void zhishan(const Building& b,bool detail) {
             if (detail) handrail(q-side(axis)*12.94f,q+side(axis)*12.94f,j*pitch+1.14f,.19f);
         }
     }
-    if (detail) {
-        rect(b.center,axis,w-14,10.38f,.06f,terracotta,WalkBrick);
-        // A fan palm with ribbed, drooping leaf fans and an open soil bed.
-        vec3 p=xyz(b.center,0);
-        box(b.center,axis,3.3f,3.3f,.06f,.42f,terracotta,StripTile);
-        box(b.center,axis,3.42f,3.42f,.42f,.51f,stone,Plaster);
-        rect(b.center,axis,3.06f,3.06f,.517f,{.245f,.186f,.134f});
-        limb(p,p+vec3(.27f,6.48f,0),.24f,.14f,12);
-        for(int j=1;j<37;++j) {
-            vec3 q=p+vec3(.0075f*j,.52f+j*.162f,0);
-            float radius=.265f-j*.0026f;
-            limb(q,q+vec3(0,.046f,0),radius,radius*.98f,10);
-        }
-        for (int k=0;k<30;++k) {
-            float ang=k*2.4f,level=float(k)/29;
-            vec2 u=direction(ang);
-            vec3 base=p+vec3(.27f,5.83f+level*.6f,0);
-            vec3 end=base+xyz(u*(1.97f-level*.75f),-.5f+level*2.5f);
-            limb(base,end,.049f,.017f,6,Plain,{.34f,.39f,.17f});
-            for(int f=-12;f<=12;++f) {
-                float t=f/12.f;
-                vec2 dir=direction(ang+t*1.19f);
-                vec3 tip=end+xyz(dir*(1.64f-.37f*t*t),-.99f+level*1.81f+.11f*sinf(21.f*t));
-                vec3 mid=glm::mix(end,tip,.57f)+vec3(0,.35f,0);
-                vec3 rib=xyz(side(dir)*.06f,0);
-                vec3 color=glm::mix(vec3(.14f,.29f,.11f),vec3(.49f,.61f,.19f),level*.75f+.19f*cosf(ang));
-                blade(glm::mix(end,mid,.52f),tip,rib*1.25f,color);
-                tri(end,mid-rib,mid+rib,color);
-            }
-        }
-        for(int i=0;i<112;++i) {
-            vec2 d=direction(i*2.4f);
-            vec3 a=p+xyz(d*(.33f+.88f*fabsf(sinf(i*3.71f))),.515f);
-            blade(a,a+xyz(d*.31f,.29f+.14f*sinf(i*.63f)),xyz(side(d)*.081f,0),{.28f,.45f,.18f});
-        }
-        for(float s:{-1.f,1.f}) {
-            vec2 v=side(axis)*s;
-            vec2 q=b.center+v*4.65f;
-            rect(q,axis,w-14.f,1.06f,.068f,stone,Paving);
-            for(int j=0;j<3;++j) {
-                vec2 c=b.center+axis*s*(w*.5f-7.34f-1.3f*j);
-                box(c,axis,.125f,10.7f,22.f,22.29f,china,Steel);
-            }
-        }
+    if(detail && b.id=="Z1") {
+        vec2 wall=b.point(b.width*.5f-5.16f,0),across=side(axis);
+        box(wall,across,10.36f,.31f,.16f,3.15f,china,Mosaic);
+        glass(wall-axis*.162f,across,9.94f,.92f,2.81f,9,2);
+        frameGrid(wall-axis*.163f,across,9.94f,.92f,2.81f,9,2);
+        box(wall-axis*.314f,across,1.34f,.14f,.16f,2.8f,sea);
+        glass(wall-axis*.395f,across,1.17f,.47f,2.57f,1,2);
+    }
+    courtKit(b,5.2f,6.74f,detail);
+    if(detail) for(float s:{-1.f,1.f}) for(int j=0;j<3;++j) {
+        vec2 c=b.center+axis*s*(w*.5f-7.34f-1.3f*j);
+        box(c,axis,.125f,10.7f,22.f,22.29f,china,Steel);
     }
 }

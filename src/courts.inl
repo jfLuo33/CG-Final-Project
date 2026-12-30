@@ -37,7 +37,7 @@ void courtPaving(Path& lights) {
         rect(gate(0,d),gate.u,23.8f,.25f,.057f,{.412f,.447f,.427f},Plaster);
         rect(eastHall(-12,1.08f+(d>5.f?.897f:0)),eastHall.u,26.18f,.104f,.103f,tint,Steel);
     }
-    swanLight(west(1.43f,10.35f),west.u,lights);
+    swanLight(west(-6.66f,10.35f),west.u,lights);
     swanLight(west(-27.41f,9.37f),west.u,lights);
     swanLight(eastHall(-20.71f,2.498f),eastHall.u,lights);
     swanLight(eastHall(13.98f,2.214f),eastHall.u,lights);

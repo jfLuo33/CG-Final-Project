@@ -32,3 +32,4 @@ campus-error.log
 /Campus-*.blend*
 __pycache__/
 !docs/atelier/Campus-Atlas.png
+!docs/fieldwork3/aisles.png

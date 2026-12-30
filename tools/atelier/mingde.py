@@ -42,7 +42,8 @@ def portico(f):
     # The southwest photo looks up the projecting, shaded stair. The last
     # flight crosses above the first one. The right-hand wall is a return.
     f=f.sub('SW | recessed landing and wing')
-    f.panel(CLAY,-f.w/2,f.w/2,0,.015,H)
+    from dining import door_cut
+    door_cut(f,CLAY,-f.w/2,f.w/2,0,.015,H,-3.28,7.33/3,[4.55,9.08])
     f.box(CLAY,6.26,3.96,0,8.68,7.97,H+.04)
     f.box(MILK,6.26,3.96,H+.03,8.83,8.16,.29)
     for s in (4.52,9.04,13.59):
@@ -59,8 +60,11 @@ def portico(f):
         for i in range(28):
             u=2.7+i*.148
             side.rod(DARK,(u,.183,1.19),(u,.183,3.69),.013,5)
-    f.entrance(-3.28,.039,4.55,7.33,3)
-    f.entrance(-3.28,.039,9.08,7.33,3)
+    if f.high:
+        f.box(PAINT,-3.28,.148,7.51,7.6,.11,.72)
+        f.lettering('中山大学东校园第二食堂',-3.28,.218,7.872,6.52,.44,ONYX)
+    f.entrance(-3.28,.039,4.55,7.33,3,open_center=True)
+    f.entrance(-3.28,.039,9.08,7.33,3,open_center=True)
     f.vent(-3.29,.07,.51,5.24,2.35)
     f.box(MILK,-3.14,1.47,4.218,10.06,2.94,.332)
     f=f.sub('SW | split granite stairs')
@@ -118,17 +122,19 @@ def portico(f):
 
 def northeast(f):
     f=f.sub('NE | stepped roof and window courses')
-    f.panel(CLAY2,-f.w/2,f.w/2,0,.015,H)
+    from dining import door_cut
     left=-f.w/2
+    x=left+4.62
+    # Keep the wall aperture aligned with the middle pair of doors on the landing.
+    door_cut(f,CLAY2,left,f.w/2,0,.015,H,x,7.44/3,[4.6])
     split=left+10.38
     bays(f,split,f.w/2,3,door=2)
     f.box(CLAY2,split+3.47,0,H,.01+6.94,.51,1.26)
     f.box(MILK,split+3.47,0,H+1.22,7.12,.6,.26)
     f.box(MILK,split-.055,0,0,.278,.57,H+1.22)
-    x=left+4.62
     f=f.sub('NE | gallery and three stair lanes')
     f.box(MILK,x+.62,1.79,4.295,10.42,3.59,.305)
-    f.entrance(x,.057,4.6,7.44,3)
+    f.entrance(x,.057,4.6,7.44,3,open_center=True)
     for j in (-1,1):
         f.box(MILK,x+4.14*j,3.12,.03,.48,.52,4.27)
         f.box(MILK,x+4.14*j,3.12,4.6,.48,.52,3.81)

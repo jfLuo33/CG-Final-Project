@@ -8,6 +8,30 @@ def look(obj, eye, aim):
     obj.rotation_euler=(V(aim)-V(eye)).to_track_quat('-Z','Y').to_euler()
     return obj
 
+def west_lights(collection,district):
+    """Cycles fill for the west downlights and the two indoor fixture rows."""
+    from math import hypot
+    x,y=(58.9,-77.5) if district else (74.,0.)
+    def at(s,q,z):
+        k=hypot(41,40)
+        return (x-10.5*1.55+(s*41+q*40)/k, y-14*1.55+(-s*40+q*41)/k,z)
+    def area(name,eye,aim,watts,width):
+        data=bpy.data.lights.new('West | '+name,'AREA')
+        data.shape='DISK'
+        data.size=width
+        data.energy=watts
+        data.color=(1.,.926,.835)
+        obj=bpy.data.objects.new(data.name,data)
+        collection.objects.link(obj)
+        look(obj,at(*eye),at(*aim))
+    area('return',(10.12,8.2,4.18),(10.12,4.67,2.7),92,3.1)
+    area('exit',(5.4,10.32,4.12),(3.5,6.82,2.9),68,2.52)
+    area('lobby',(.25,5.77,4.71),(.32,5.66,1.2),31,1.57)
+    area('portico',(-1.75,1.54,4.31),(-1.75,2.23,1.0),127,2.71)
+    area('upper landing',(11.42,1.53,8.27),(11.37,2.88,5.6),68,1.5)
+    area('stair',(6.51,1.85,6.35),(5.56,1.96,3.1),53,1.26)
+
+
 class Studio:
     def __init__(self, scene, ground=-.014):
         self.scene=scene
@@ -79,6 +103,7 @@ class Studio:
 
     def finish(self,center,distance,vertex=False):
         bpy.context.view_layer.update()
+        west_lights(self.col,vertex)
         # One static view per frame. Arrow keys work without an add-on,
         # an external camera rig or any embedded script execution.
         views=sorted((o for o in self.col.objects if o.type=='CAMERA'),key=lambda o:o.name)
@@ -131,4 +156,15 @@ def workshop(scene):
     s.camera('04 | Z11 | east elevation',(135,-27,10),(98,-11,7),lens=29.)
     s.camera('05 | Z11 | south drum',(112,-94,12),(97,-57,8.1),lens=33.)
     s.camera('06 | Bicycle',(1.72,-51.08,1.46),(0,-48,.6),lens=52.,near=.009)
+    s.camera('07 | 三饭 · 东侧梯口',(102.4737, -5.7488, 2.644),(101.7063, 6.3368, 5.75),lens=15)
+    s.camera('08 | 二楼 · 原第四食堂（推定）',(97.3744, 9.5438, 6.82),(79.0982, -1.5115, 6.42),lens=15)
+    s.camera('09 | 至善学生活动中心 · 门厅（推定）',(97.9456, 13.1723, 11.22),(93.8233, 6.6079, 11.29),lens=15)
+    s.camera('10 | 活动中心 · 多功能厅（推定）',(86.607, -5.0428, 11.22),(67.765, -6.2391, 11.27),lens=15)
+    s.camera('11 | 三饭 · 北门折返梯',(74.0567, 42.3956, 2.25),(75.8086, 37.1399, 4.16),lens=15)
+    s.camera('12 | 三饭 · 西门与外楼梯',(47.51463, -33.81243, 1.7),(60.39487, -22.01355, 5.16),lens=21)
+    s.camera('13 | 三饭 · 餐具回收与西门',(74.84548, -22.59334, 2.644),(67.66043, -24.16177, 2.646),lens=13.5)
+    # Compensate for the covered staircase and the deep, enclosed public halls.
+    for frame,ev in ((1,0.),(6,0.),(7,1.07),(8,2.65),(9,2.76),(10,2.69),(11,1.25),(12,.21),(13,2.51)):
+        scene.view_settings.exposure=ev
+        scene.view_settings.keyframe_insert(data_path='exposure',frame=frame)
     s.finish((-1.76,-17.56,6),178.)
