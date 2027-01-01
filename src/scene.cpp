@@ -1,4 +1,5 @@
 #include "campus.hpp"
+#include "eastgate.hpp"
 #include "atelier.hpp"
 #include "edges.hpp"
 #include "inventory.hpp"
@@ -429,7 +430,7 @@ float walkingSurface(vec2 p,float eye) {
         }
         return glm::clamp(base+3.15f*roundf((feet-base)/3.15f),.16f,19.08f);
     }
-    return underpass::surface(p,eye);
+    return underpass::surface(p,eye)+eastgate::height(p);
 }
 
 bool Building::contains(vec2 p,float margin) const {
@@ -691,6 +692,8 @@ Scene::Scene():buildings(loadBuildings()) {
         int start=mesh.size();
         build();
         o.high=mesh.since(start);
+        // Streetscape batches have a single level of detail; keep it visible at any range.
+        o.low=o.high;
         objects.push_back(o);
     };
     for(int i=0;i<7;++i) {
@@ -751,7 +754,7 @@ Scene::Scene():buildings(loadBuildings()) {
         mesh.islandPalms(circle+q,q.x,false);
         objects.push_back({high,mesh.since(start),xyz(circle+q,2),6});
     }
-    streetscape(mapPoint(1417,969),47.f,[&]{mesh.northThreshold();});
+    streetscape(mapPoint(1494,943),185.f,[&]{mesh.eastGate();});
     streetscape(mapPoint(1418,1031),56.f,[&]{mesh.eastCourt();});
     streetscape(mapPoint(1391,1005),39.f,[&]{mesh.northCourt();});
     streetscape(mapPoint(1387,1043),54.f,[&]{mesh.westCourt();});
@@ -856,6 +859,8 @@ Scene::Scene():buildings(loadBuildings()) {
         vec3 tint=glm::mix(vec3(.58f,.86f,.64f),vec3(1.17f,1.09f,.69f),random());
         float rotation=random()*pi*2;
         if (random()<.04f) tint={1.41f,.97f,.55f};
+        // The rebuilt East Gate plaza and boundary roads are hardscape, not woodland.
+        if(!surveyed && eastgate::inDistrict(p)) return;
         // Entrance setback and clear pedestrian paths at the surveyed sites.
         if (!surveyed && (glm::distance(p,mapPoint(1414,1071))<18 ||
             glm::distance(p,mapPoint(1326,982))<13 ||

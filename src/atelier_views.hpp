@@ -1,5 +1,6 @@
 #pragma once
 #include "campus.hpp"
+#include "eastgate.hpp"
 namespace campus::study {
 // Curated stills use surveyed map pixels. Heights and dolly offsets are metres.
 struct View {
@@ -12,10 +13,11 @@ struct View {
         vec2 f=mapPoint(from.x,from.y),t=mapPoint(to.x,to.y);
         vec2 across=side(glm::normalize(t-f));
         vec3 shift=xyz(across*travel,lift)*phase;
-        return {xyz(f,height)+shift,xyz(t,aim)+shift*.21f,false,fov};
+        float floorLift=height<4.f?eastgate::height(f):0.f;
+        return {xyz(f,height+floorLift)+shift,xyz(t,aim)+shift*.21f,false,fov};
     }
 };
-inline const std::array<View,58> views{{
+inline const std::array<View,60> views{{
     {"terrace","五饭 · 南露台",{1394.34f,980.35f},{1403.92f,963.6f},2.14f,6.41f,42,935,.36f,5.1f,.51f},
     {"portico","五饭 · 西南门",{1320.12f,983.32f},{1332.31f,976.02f},1.72f,7.85f,55,947,.39f,2.83f,.43f},
     {"plaza","五饭 · 东北广场",{1407.55f,924.65f},{1409.01f,940.08f},2.11f,6.25f,46,589,.42f,4.27f,.56f},
@@ -47,8 +49,8 @@ inline const std::array<View,58> views{{
     {"dining2","二饭 · 开敞用餐区",{1351.080187f,971.59121f},{1358.63476f,965.032028f},6.25f,6.15f,70,765,.46f,0,0},
     {"upper","三楼 · 吊灯与木桌",{1347.923163f,969.810604f},{1360.494018f,963.041682f},10.78f,10.78f,68,765,.46f,0,0},
     {"teal","三楼 · 绿垫座席",{1371.934462f,956.881443f},{1378.221419f,959.834408f},10.78f,10.48f,69,765,.46f,0,0},
-    {"approach","生活区 · 边界道路（推定）",{1398.74393f,975.06629f},{1430.06137f,962.94937f},1.7f,2.11f,51,765,.46f,0,0},
-    {"threshold","生活区 · 门岗（推定）",{1424.09563f,965.98895f},{1436.98907f,961.88323f},1.7f,1.82f,53,765,.46f,0,0},
+    {"approach","东门 · 进校坡道",{1443.74194f,949.54839f},{1443.74194f,961.16129f},1.7f,2.40f,51,765,.46f,0,0},
+    {"threshold","东门 · 门区正面",{1441.80645f,964.38710f},{1443.74194f,955.70968f},1.7f,2.70f,53,765,.46f,0,0},
     {"stairfoot","三饭 · 东侧梯口",{1416.3701f,1032.70893f},{1415.87504f,1024.91173f},2.644f,5.75f,68,780,.51f,0,0},
     {"stairflight","三饭 · 格栅长梯",{1415.99625f,1026.61715f},{1415.58418f,1020.127f},4.732f,7.79f,64,780,.51f,0,0},
     {"oldfour","二楼 · 原第四食堂（推定）",{1413.08026f,1022.84273f},{1401.28915f,1029.97516f},6.82f,6.42f,67,780,.51f,0,0},
@@ -74,6 +76,8 @@ inline const std::array<View,58> views{{
     {"portico3","三饭 · 西门门廊",{1386.984705f,1041.911403f},{1389.063119f,1040.27068f},2.644f,2.682f,76,808,.36f,0,0},
     {"weststep3","三饭 · 西外梯到二楼",{1388.312984f,1042.332988f},{1392.335893f,1045.942309f},2.644f,5.986f,72,808,.36f,0,0},
     {"westnight","三饭 · 西侧夜景",{1381.047037f,1054.677101f},{1390.544467f,1044.960713f},1.70f,6.22f,53,1175,.16f,0,0},
+    {"eastgate-north","东门 · 北面围栏与商圈",{1466.96774f,952.64516f},{1476.0f,927.6129f},1.7f,5.50f,56,1005,.50f,0,0},
+    {"eastgate-east","东门 · 东边马路断面",{1554.12f,1017.29f},{1555.11f,1052.77f},1.7f,1.95f,58,1032,.52f,0,0},
 }};
 constexpr int first=60,fieldStart=20,clubStart=33,aisleStart=44,westStart=53;
 constexpr int clubCycle(int cursor,int delta=1) {

@@ -206,6 +206,7 @@ struct Perimeter {
     struct Plot {vec2 p,u;float w,d;};
     std::vector<Plot> plots;
     bool occupied(vec2 p,float r) const {
+        if(eastgate::wide(p,r)) return true;
         if(glm::distance(p,mapPoint(1437,959))<10.f+r) return true;
         for(auto& b:plots) if(std::abs(glm::dot(b.u,p-b.p))<b.w*.5f+r &&
                                   std::abs(glm::dot(side(b.u),p-b.p))<b.d*.5f+r) return true;
@@ -293,6 +294,7 @@ struct Perimeter {
         for(size_t j=0;j<scene.boundary.size();++j) {
             vec2 a=scene.boundary[j],b=scene.boundary[(j+1)%scene.boundary.size()];
             if(j==1) continue; // M6 already has a measured frontage and railing.
+            if(j==5 || j==6) continue; // rebuilt East Gate fence (threshold.inl).
             float length=glm::distance(a,b);
             vec2 u=(b-a)/length;
             float trim= j==2?7.f:13.f;

@@ -50,8 +50,8 @@ python tools/atelier/inspect_west.py dcc --obj halls/Z11_near.obj --out west-che
 | [至善园 1 号 · 四楼外廊](gallery4.jpg) | 7931 | 21.6 | 四楼楼梯转角和电梯厅。拍摄者确认是至善园 1 号。 |
 | [至善园 1 号 · 俯看内院](palms4.jpg) | 7931 | 2.1 | 天井中间挑空，两棵大树从底层向上生长。 |
 | [至善园 1 号 · 架空车棚](bays.jpg) | 32bd | 9.4 | 底层一侧停放单车、电动车，留出通道。 |
-| [生活区 · 边界道路（推定）](approach.jpg) | d097 | 26.5 | 从三饭北门出来，讲解指出右侧校门、左侧装修施工。 |
-| [生活区 · 门岗（推定）](threshold.jpg) | d097 | 37.8 | 绿棚、门岗和施工围挡。位置按行走方向估算，边界线没有重新测绘。 |
+| [东门 · 进校坡道](approach.jpg) | d097 | 26.5 | 从三饭北门出来，右侧校门、左侧施工围挡。2027-01-01 按东门实拍测绘重建，见 [docs/atelier/eastgate-approach.jpg](../atelier/eastgate-approach.jpg)。 |
+| [东门 · 门区正面](threshold.jpg) | d097 | 37.8 | 绿棚、门岗和施工围挡。位置与边界已由 2027-01-01 实拍确定，见 [docs/atelier/eastgate-threshold.jpg](../atelier/eastgate-threshold.jpg)。 |
 
 ## 复查通行
 

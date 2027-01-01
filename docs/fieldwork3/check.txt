@@ -1,9 +1,9 @@
-NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2 | 3.3.0 NVIDIA 617.71
-32 numbered buildings, 986 trees in residential area
+Intel(R) UHD Graphics | 3.3.0 - Build 32.0.101.5972
+32 numbered buildings, 934 trees in residential area
 496 pairwise plan footprint clearances PASS
-7169579 stored triangles, finite vertex attributes and material IDs PASS
-14470686 indexed vertices, 780627876 bytes (VBO + EBO), original vertex stream 1032419376 bytes
-Clock wrap, pause, east/noon/west PASS, 322 lights
+7161044 stored triangles, finite vertex attributes and material IDs PASS
+14440719 indexed vertices, 779087040 bytes (VBO + EBO), original vertex stream 1031190336 bytes
+Clock wrap, pause, east/noon/west PASS, 318 lights
 Camera: arrows, elevation, boost, diagonal, look, wall traversal, map and tour takeover PASS
 Click vs drag, left/right tracking, UI exclusion, persistent look, map release, level walk PASS
 Enter tours, uninterrupted camera movement, arrival, wrap and walking takeover PASS
@@ -14,14 +14,16 @@ M11 approach, upper stair ascent and descent PASS
 Z11 east stair, north return stair, 2F and 3F arrivals, hall and descent PASS
 31 courtyard, gallery and dining floor heights PASS
 Five through routes in both directions, floor height every 6.25 cm PASS
-58 architecture cameras and 42 dining hall centre picks PASS
-301119 pixels differ by more than 10 red levels
+60 architecture cameras and 42 dining hall centre picks PASS
+East Gate 0.80 m terrace, 12 m short ramp, 22 m long ramp, <=8% grade and tree clearance PASS
+60 architecture cameras including East Gate ramp, front, north fence and east road PASS
+300265 pixels differ by more than 10 red levels
 10 photo-reference viewpoints PASS
 17 roads, 30 rectangular footprints, both hall outlines and exit tree clearance PASS
 7 video views, free flight and wrap PASS
 15 field views, clearance, contrast, flight and both wraps PASS
-4 detail viewpoints, clear-sky wind PASS, 124309 foreground pixels changed
+4 detail viewpoints, clear-sky wind PASS, 123977 foreground pixels changed
 Identical paused frame PASS
-248159 upper-frame pixels changed at fixed noon with wind only
+248115 upper-frame pixels changed at fixed noon with wind only
 6 perimeter views, full north-south walk and bridge levels PASS
 PASS

@@ -3,6 +3,7 @@
 #include <windows.h>
 #endif
 #include "campus.hpp"
+#include "eastgate.hpp"
 #include "export.hpp"
 #include "viewpoints.hpp"
 #include "fieldviews.hpp"
@@ -401,8 +402,12 @@ size_t checkMesh(const Scene& scene) {
     for(const auto& v:scene.vertices) {
         if(!std::isfinite(glm::dot(v.pos,v.pos)) || !std::isfinite(glm::dot(v.normal,v.normal)) ||
            !std::isfinite(glm::dot(v.color,v.color)) || !std::isfinite(glm::dot(v.uv,v.uv)) ||
-           !(v.material>=Plain && v.material<MaterialCount && std::floor(v.material)==v.material))
-            throw std::runtime_error("Invalid vertex or material at "+std::to_string(&v-scene.vertices.data()));
+           !(v.material>=Plain && v.material<MaterialCount && std::floor(v.material)==v.material)) {
+            char detail[256];
+            std::snprintf(detail,sizeof(detail)," pos=(%g,%g,%g) n=(%g,%g,%g) col=(%g,%g,%g) mat=%g",
+                v.pos.x,v.pos.y,v.pos.z,v.normal.x,v.normal.y,v.normal.z,v.color.x,v.color.y,v.color.z,v.material);
+            throw std::runtime_error("Invalid vertex or material at "+std::to_string(&v-scene.vertices.data())+detail);
+        }
     }
     return scene.vertices.size()/3;
 }
@@ -666,7 +671,7 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
             ensure(visit.studyCursor==int(i) && visit.day.minutes==view.minutes &&
                    !visit.day.running && glm::length(visit.camera.eye-view.camera().eye)<.001f &&
                    glm::distance(visit.camera.eye,visit.camera.target)>1.f,"Architecture camera setup");
-            const unsigned hall=(i<4 || (i>=26 && i<=30) || (i>=47 && i<53))?11:(i<=8 || i==19 || i==24 || i==25 || i>=study::clubStart)?32:0;
+            const unsigned hall=(i<4 || (i>=26 && i<=30) || (i>=47 && i<53))?11:(i<=8 || i==19 || i==24 || i==25 || (i>=study::clubStart && i<58))?32:0;
             int centre=renderer.pick(scene,visit,w,h,w/2,h/2);
             int count=0;
             if(hall) {
@@ -747,6 +752,31 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
         report<<"Five through routes in both directions, floor height every 6.25 cm PASS\n";
         ensure(bool(table.flush()),"Cannot save architecture.csv");
         report<<study::views.size()<<" architecture cameras and 42 dining hall centre picks PASS\n";
+    }
+    {
+        // East Gate unified height field, ramp continuity, clearance and rebuilt hardscape.
+        using namespace eastgate;
+        ensure(std::abs(heightL(plateauZ,12.f)-rise)<1e-4f,"East Gate plateau height");
+        ensure(std::abs((heightL(plateauZ,12.f)-heightL(northToe,12.f))-rise)<1e-3f,"East Gate short ramp drop");
+        ensure(std::abs((heightL(southCrest,12.f)-heightL(southToe,12.f))-rise)<1e-3f,"East Gate long ramp drop");
+        float maxSlope=0.f, prev=height(world(-36.f,12.f));
+        for(float x=-36.f;x<=24.f;x+=.05f) {
+            float h=height(world(x,12.f));
+            ensure(std::abs(h-prev)<.012f,"East Gate walking line discontinuity at x="+std::to_string(x));
+            prev=h;
+            maxSlope=std::max(maxSlope,gradeX(x));
+        }
+        ensure(maxSlope<=.0801f,"East Gate slope exceeds 8 percent: "+std::to_string(maxSlope));
+        ensure(std::abs(gradeX(12.f)-rise/12.f)<.002f,"East Gate short ramp gradient");
+        ensure(std::abs(gradeX(-20.f)-rise/22.f)<.002f,"East Gate long ramp gradient");
+        ensure(std::abs(heightL(0.f,-12.f))<1e-4f && std::abs(heightL(0.f,163.5f))<1e-4f,
+               "East Gate height field should fade out at both ends");
+        for(const auto& tree:scene.canopies)
+            ensure(!inDistrict(xz(tree),.01f),"Tree on rebuilt East Gate plaza or boundary road");
+        ensure(inDistrict(world(-10.f,60.f)) && !inDistrict(world(-40.f,60.f)) &&
+               !inDistrict(world(30.f,60.f)),"East Gate district bounds");
+        report<<"East Gate 0.80 m terrace, 12 m short ramp, 22 m long ramp, <=8% grade and tree clearance PASS\n";
+        report<<study::views.size()<<" architecture cameras including East Gate ramp, front, north fence and east road PASS\n";
     }
     for (int index=1;index<=4;++index) {
         app.jump(index);
