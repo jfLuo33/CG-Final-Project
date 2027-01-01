@@ -53,7 +53,7 @@ python tools/atelier/inspect_west.py dcc --obj halls/Z11_near.obj --out west-che
 | [东门 · 进校坡道](approach.jpg) | d097 | 26.5 | 从三饭北门出来，右侧校门、左侧施工围挡。2027-01-01 按东门实拍测绘重建，见 [docs/atelier/eastgate-approach.jpg](../atelier/eastgate-approach.jpg)。 |
 | [东门 · 门区正面](threshold.jpg) | d097 | 37.8 | 绿棚、门岗和施工围挡。位置与边界已由 2027-01-01 实拍确定，见 [docs/atelier/eastgate-threshold.jpg](../atelier/eastgate-threshold.jpg)。 |
 
-东门片区另增三处边界机位：[北面围栏与商圈](../atelier/eastgate-north.jpg)、[东边马路断面](../atelier/eastgate-east.jpg)、[明德东侧围栏与马路](../atelier/eastgate-mingde.jpg)。第二轮按实拍将围栏贴回宿舍外墙，三条道路移到围栏外，并重建门区、坡道与 GOGO 商圈。
+东门片区另增三处边界机位：[北面围栏与商圈](../atelier/eastgate-north.jpg)、[东边马路断面](../atelier/eastgate-east.jpg)、[明德东侧围栏与马路](../atelier/eastgate-mingde.jpg)。第二轮按实拍将围栏贴回宿舍外墙，三条道路移到围栏外；第三轮把东门改到北侧围栏最西端拐角、朝北正对外侧人行道、车行道和 GOGO 商圈，北侧道路与 GOGO 随围栏平行偏转，门内保留 0.80 米台地、红砖内坡与门外 3.2 米短坡；GOGO 主楼西端退至明德路路口以东（对照 170009 转角视角），明德东侧车行道与远侧人行道保持贯通。
 
 ## 复查通行
 

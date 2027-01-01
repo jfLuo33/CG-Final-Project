@@ -1,6 +1,7 @@
 /build*/
 /out/
 /.vs/
+.workbuddy
 /downloads/
 /imgui.ini
 *.ppm

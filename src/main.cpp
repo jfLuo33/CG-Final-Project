@@ -754,28 +754,45 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
         report<<study::views.size()<<" architecture cameras and 42 dining hall centre picks PASS\n";
     }
     {
-        // East Gate unified height field, compressed outer pavement ramp, inner ramp and clearance.
+        // East Gate unified height field (round 3): terrace, 22 m inner ramp,
+        // 3.2 m outer apron facing north, corner wrap and hardscape clearance.
         using namespace eastgate;
-        const float gateZ=(platIn+platOut)*.5f;
-        ensure(std::abs(heightL(gateX,gateZ)-rise)<1e-4f,"East Gate platform height");
-        ensure(std::abs((heightL(gateX,platOut)-heightL(gateX,shortToe))-rise)<1e-3f,"East Gate short ramp drop");
-        ensure(std::abs((heightL(gateX,platIn)-heightL(gateX,longToe))-rise)<1e-3f,"East Gate long ramp drop");
-        ensure(std::abs(gradeZ((platOut+shortToe)*.5f)-rise/(shortToe-platOut))<.01f,"East Gate short ramp 1:4");
-        ensure(std::abs(gradeZ((longToe+platIn)*.5f)-rise/(platIn-longToe))<.002f,"East Gate long ramp gradient");
+        const float gz=gateZ; // gate axis
+        ensure(std::abs(heightL(gateX,gz)-rise)<1e-4f,"East Gate platform height");
+        ensure(std::abs(heightL(gateX,platIn)-heightL(gateX,longToe)-rise)<1e-3f,"East Gate inner ramp drop");
+        ensure(std::abs(gradeZ((longToe+platIn)*.5f)-rise/(platIn-longToe))<.002f,"East Gate inner ramp gradient");
+        // Outer apron: 1:4 drop over 3.2 m straight north of the gate.
+        const float toeX=northRefX(gz)+rampOut;
+        ensure(std::abs(heightL(gateX,gz)-heightL(toeX,gz)-rise)<1e-3f,"East Gate outer apron drop");
+        ensure(std::abs(gradeX((gateX+toeX)*.5f,gz)-rise/rampOut)<.002f,"East Gate outer apron 1:4");
+        // Approaching through the gate: 22 m rise, then the level terrace to pillar E.
         float maxSlope=0.f, prev=height(world(gateX,longToe-2.f));
-        for(float z=longToe-2.f;z<=shortToe+2.f;z+=.05f) {
+        for(float z=longToe-2.f;z<=platOut+.01f;z+=.05f) {
             float h=height(world(gateX,z));
             ensure(std::abs(h-prev)<.02f,"East Gate walking line discontinuity at z="+std::to_string(z));
             prev=h;
             maxSlope=std::max(maxSlope,gradeZ(z));
         }
         ensure(maxSlope<=.2501f,"East Gate slope exceeds 25 percent: "+std::to_string(maxSlope));
-        ensure(std::abs(heightL(sideL-sideFade-1.f,gateZ))<1e-4f &&
-               std::abs(heightL(sideR+sideFade+1.f,gateZ))<1e-4f,
+        ensure(std::abs(heightL(gateX,platOut)-rise)<1e-4f &&
+               std::abs(heightL(gateX,platFadeEnd))<1e-4f,
+               "East Gate terrace ends at pillar E and bevels down");
+        // Outer apron walking line from the gate console out to the pavement.
+        prev=height(world(gateX,gz));
+        for(float x=gateX;x<=toeX+2.f;x+=.05f) {
+            float h=heightL(x,gz);
+            ensure(std::abs(h-prev)<.02f,"East Gate apron discontinuity at x="+std::to_string(x));
+            prev=h;
+        }
+        // Continuous around the fence elbow: no cliff between the Mingde fence and the apron.
+        float cornerA=height(world(-49.2f,gateWZ-.15f)), cornerB=height(world(-49.2f,gateWZ+.15f));
+        ensure(std::abs(cornerA-cornerB)<.12f,"East Gate corner height discontinuity");
+        ensure(std::abs(heightL(sideL-sideFade-1.f,gz))<1e-4f &&
+               std::abs(heightL(sideR+sideFade+1.f,gz))<1e-4f,
                "East Gate height field should fade out at the sides");
         ensure(std::abs(height(world(gateX,longToe-1.f)))<1e-4f &&
-               std::abs(height(world(gateX,shortToe+1.f)))<1e-4f,
-               "East Gate height field should fade out at both ramp toes");
+               std::abs(height(world(gateX,platFadeEnd+1.f)))<1e-4f,
+               "East Gate height field should fade out at both platform ends");
         for(const auto& tree:scene.canopies) {
             vec2 p(tree); // canopy stores (world x, world z, height)
             if(!inDistrict(p)) continue;
@@ -785,10 +802,10 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
             bool eastBank=q.x>-338.f && q.x<6.f && q.y>eastFenceZ(q.x)+17.4f;
             ensure(eastBank,"Tree on rebuilt East Gate hardscape at "+std::to_string(q.x)+","+std::to_string(q.y));
         }
-        ensure(inDistrict(world(-10.f,60.f)) && inDistrict(world(-54.f,0.f)) &&
+        ensure(inDistrict(world(-10.f,60.f)) && inDistrict(world(-42.f,-15.f)) &&
                !inDistrict(world(-54.f,90.f)) && !inDistrict(world(120.f,60.f)),
                "East Gate district bounds");
-        report<<"East Gate 0.80 m platform, 3.2 m outer ramp (1:4), 22 m inner ramp, height continuity and tree clearance PASS\n";
+        report<<"East Gate 0.80 m terrace, 3.2 m north apron (1:4), 22 m inner ramp, corner wrap and tree clearance PASS\n";
         report<<study::views.size()<<" architecture cameras including East Gate ramp, front, north fence, east road and Mingde fence PASS\n";
     }
     for (int index=1;index<=4;++index) {
