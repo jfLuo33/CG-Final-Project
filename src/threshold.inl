@@ -1,8 +1,7 @@
-// East gate district rebuilt from the 2027-01-01 survey
-// (实景拍摄/东门, 至善园/Z1-Z2北面, 至善园/Z1-Z5东边马路).
-// Local frame and unified height field live in eastgate.hpp:
-//   local x = outward (north across Guangwai Rd. W.), local z = east along the top boundary.
-// Every ground surface, fence base, pillar and walking height samples eastgate::heightL.
+// East gate district rebuilt from the 2027-01-01 survey (round 2).
+// Fences hug the dorm walls; pavements and carriageways lie just outside the
+// fences; the gate sits on the Mingde fence line between M11 and Z11, facing +z.
+// Local frame and unified height field live in eastgate.hpp.
 
 static constexpr vec3 egBrick{.612f,.290f,.212f}, egGlaze{.184f,.353f,.275f},
     egCanopy{.122f,.294f,.231f}, egIron{.114f,.118f,.118f}, egPave{.604f,.357f,.286f},
@@ -112,104 +111,93 @@ void egFencePillar(vec2 lp,float size,bool glazed,float topH=2.42f){
 }
 
 // ---------------------------------------------------------------------------
-// Rebuilt east gate cluster, plaza, outside roads and boundary scenery
+// Rebuilt east gate cluster, fences, boundary roads and GOGO block
 // ---------------------------------------------------------------------------
 void eastGate(){
-    const float gateX=0.45f, gateZ=12.f, gateHalf=4.5f;
-    // --- 1. ground: brick plaza, ramps, outside roads and east boundary road --------
-    egPatch(-33.5f,6.5f,-12.f,163.5f,.03f,egPave,WalkBrick,1.3f,6.f);
-    // dark stone inlay strips across the red brick plaza
-    for(float z=8.f;z<158.f;z+=16.f)
-        egPatch(-29.f,-27.4f,z-1.1f,z+1.1f,.035f,{.68f,.66f,.61f},Paving,1.f,2.2f);
-    for(float z=14.f;z<158.f;z+=24.f)
-        egPatch(-19.f,4.2f,z-.65f,z+.65f,.035f,{.635f,.62f,.585f},Paving,4.f,1.3f);
-    // circular cast-iron manholes and pale square slabs (121955)
-    for(auto q:{vec2(-6.5f,10.f),vec2(-17.f,32.f),vec2(-2.2f,55.f),vec2(-22.f,78.f),vec2(-8.f,104.f),vec2(-15.f,132.f)}){
+    auto zf=[](float x){return eastgate::mingdeFenceZ(x);};   // Mingde east fence
+    auto ef=[](float x){return eastgate::eastFenceZ(x);};     // Zhishan east fence
+    const vec2 gS{eastgate::gateSX,eastgate::gateSZ}, gC{eastgate::gateCX,eastgate::gateCZ};
+    const vec2 gMid=(gS+gC)*.5f;
+
+    // --- 1. base earth of the whole rebuilt district ----------------------------
+    egFlatPoly({{-102.f,zf(-102.f)-.4f},{352.f,zf(352.f)-.4f},{352.f,zf(352.f)+21.6f},{-102.f,zf(-102.f)+21.6f}},
+               -.031f,egBase,Paving);
+    egFlat(-66.f,34.f,-25.5f,172.5f,-.027f,egBase,Paving);
+    egFlatPoly({{-335.f,ef(-335.f)-2.f},{-8.f,ef(-8.f)-2.f},{-8.f,ef(-8.f)+62.f},{-335.f,ef(-335.f)+62.f}},
+               -.029f,egBase,Paving);
+
+    // --- 2. gate platform, inner ramp and outer pavement ramp -------------------
+    egPatch(-61.3f,-46.5f,-44.f,-15.2f,.03f,egPave,WalkBrick,1.1f,1.4f);
+    egPatch(-61.3f,-46.5f,-15.2f,-12.f,.03f,egWalk,Paving,1.1f,1.0f);
+    // dark stone inlay bands across the platform (from 121955)
+    for(float x:{-58.6f,-56.4f})
+        egPatch(x,x+1.15f,-21.5f,-15.8f,.036f,{.68f,.66f,.61f},Paving,1.f,1.2f);
+    // manholes and pale slabs on the platform / forecourt
+    for(auto q:{vec2(-56.2f,-19.4f),vec2(-51.3f,-19.9f),vec2(-54.6f,-10.9f),vec2(-56.8f,-13.6f)}){
         float y=egH(q)+.042f; vec2 p=egW(q);
         disc(p,.43f,y,{.23f,.235f,.225f},Steel,18);
         disc(p,.33f,y+.004f,{.31f,.31f,.295f},Steel,18);
         disc(p,.22f,y+.008f,{.24f,.245f,.235f},Steel,18);
     }
-    for(auto q:{vec2(-12.f,19.f),vec2(-3.f,42.f),vec2(-23.f,61.f),vec2(-9.f,90.f),vec2(-18.f,118.f)})
+    for(auto q:{vec2(-57.6f,-18.2f),vec2(-50.2f,-17.5f),vec2(-55.2f,-13.4f)})
         egPatch(q.x-.95f,q.x+.95f,q.y-.62f,q.y+.62f,.045f,{.75f,.74f,.71f},Paving,1.8f,1.3f);
-    // outside bank: 12 m ramp from the plateau edge (x=6) down to the road (x=18)
-    egPatch(6.5f,18.f,-40.f,176.f,.022f,egWalk,Paving,1.5f,8.f);
-    // gate driveway apron across the bank
-    egPatch(6.5f,18.f,8.0f,16.0f,.038f,egRoad,Asphalt,1.2f,2.f);
-    for(float z:{7.7f,16.3f}) egPatch(6.5f,18.f,z-.15f,z+.15f,.05f,{.68f,.675f,.64f},Plaster,1.2f,6.f);
-    egFlat(16.55f,16.95f,8.0f,16.0f,.062f,egWhite,Paving);
-    // roadside drainage gratings along the foot of the ramp (165807)
-    for(float z=-32.f;z<170.f;z+=2.2f){
-        if(z>6.f&&z<18.f) continue;
-        egFlat(17.55f,17.95f,z,z+1.0f,.062f,{.18f,.185f,.18f},Steel);
-        for(int k=0;k<4;++k) egFlat(17.60f+.075f*k,17.64f+.075f*k,z+.07f,z+.93f,.065f,{.36f,.36f,.34f},Steel);
-    }
-    // --- 2. outside roads and pavements ------------------------------------------
-    // east-west road in front of the gate and the east wing
-    egFlat(18.f,37.5f,-40.f,178.f,.03f,egRoad,Asphalt);
-    // diagonal road along the north-west boundary
-    egFlatPoly({{18.f,eastgate::diagEdgeZ(18.f)+3.2f},{360.f,eastgate::diagEdgeZ(360.f)+3.2f},
-                {360.f,eastgate::diagEdgeZ(360.f)+22.7f},{18.f,eastgate::diagEdgeZ(18.f)+22.7f}},.03f,egRoad,Asphalt);
-    // east boundary road (Z1-Z5 east road), x from 6.2 down to -331.7
-    auto edge=[](float x){return eastgate::eastEdgeZ(x);};
-    egFlatPoly({{6.2f,edge(6.2f)+2.5f},{-331.7f,edge(-331.7f)+2.5f},
-                {-331.7f,edge(-331.7f)+14.5f},{6.2f,edge(6.2f)+14.5f}},.03f,egRoad,Asphalt);
-    // grey earth outside the roads / GOGO block
-    egFlatPoly({{0,0},{6.2f,162.8f},{-331.7f,193.75f},{-331.7f,262.f},{104.f,262.f},
-                {104.f,-44.f},{18.f,-1.6f},{18.f,0}},-.02f,egBase,Paving);
-    // campus-side pavement along the east boundary fence
-    egFlatPoly({{6.2f,edge(6.2f)},{6.2f,edge(6.2f)+2.5f},
-                {-331.7f,edge(-331.7f)+2.5f},{-331.7f,edge(-331.7f)}},.052f,egWalk,Paving);
-    // far-side pavement, kerb, drain strip, grass bank and woodland along the east road
-    egFlatPoly({{6.2f,edge(6.2f)+14.5f},{-331.7f,edge(-331.7f)+14.5f},
-                {-331.7f,edge(-331.7f)+17.2f},{6.2f,edge(6.2f)+17.2f}},.052f,egWalk,Paving);
-    egFlatPoly({{6.2f,edge(6.2f)+17.2f},{-331.7f,edge(-331.7f)+17.2f},
-                {-331.7f,edge(-331.7f)+66.f},{6.2f,edge(6.2f)+66.f}},.0f,{.37f,.50f,.27f},Grass);
-    // far-side pavement of the east-west road and GOGO forecourt
-    egFlat(37.5f,42.f,-40.f,178.f,.052f,egWalk,Paving);
-    egFlat(42.f,47.f,12.f,174.f,.047f,{.565f,.555f,.525f},Paving);
-    // a low grey block retaining wall at the far end of the east pavement (08s keyframe)
-    box(egW(-326.f,edge(-326.f)+19.2f),egDir({0,-1}),10.5f,.55f,0.f,1.35f,{.70f,.70f,.67f},Plaster);
-    box(egW(-326.f,edge(-326.f)+19.2f),egDir({0,-1}),10.7f,.72f,1.35f,1.48f,{.78f,.78f,.74f},Plaster);
 
-    // --- 3. road markings, white median rails and green roadside rail -------------
-    for(float z=-36.f;z<174.f;z+=8.f){
-        egFlat(23.15f,23.33f,z,z+3.5f,.061f,egWhite,Paving);
-        egFlat(31.95f,32.13f,z,z+3.5f,.061f,egWhite,Paving);
-    }
-    for(float z=-38.f;z<176.f;z+=1.6f) egFlat(18.22f,18.40f,z,z+1.0f,.061f,{.72f,.72f,.70f},Paving);
-    for(float x=4.f;x>-330.f;x-=8.f){
-        float za=edge(x)+7.7f, zb=edge(x-3.6f)+7.7f;
-        egUpQuad(xyz(egW(x,za),.061f),xyz(egW(x-3.6f,zb),.061f),
-                 xyz(egW(x-3.6f,zb+.18f),.061f),xyz(egW(x,za+.18f),.061f),egWhite,Paving);
-    }
-    auto whiteRail=[&](float x,float z0,float z1){
-        if(z1-z0<1.4f) return;
-        vec2 u=egDir({0,1});
-        int n=std::max(1,int((z1-z0)/2.8f)); float step=(z1-z0)/n;
-        for(int i=0;i<=n;++i){
-            vec2 p=egW(x,z0+i*step);
-            box(p,u,.16f,.38f,.025f,.18f,{.20f,.21f,.21f},Steel);
-            box(p,u,.085f,.085f,.18f,1.04f,egWhite,Steel);
-            box(p,u,.13f,.13f,1.00f,1.08f,egWhite,Steel);
-        }
-        for(int i=0;i<n;++i){
-            vec2 q0=egW(x,z0+i*step),q1=egW(x,z0+(i+1)*step),mid=(q0+q1)*.5f;
-            box(mid,u,step,.055f,.95f,1.00f,egWhite,Steel);
-            box(mid,u,step,.045f,.20f,.25f,egWhite,Steel);
-            for(int k=1;k<12;++k) box(glm::mix(q0,q1,k/12.f),u,.026f,.026f,.25f,.95f,egWhite,Steel);
-        }
+    // --- 3. Mingde east side: outer pavement, carriageway, far pavement --------
+    egFlatPoly({{-102.f,zf(-102.f)+.35f},{-58.5f,zf(-58.5f)+.35f},{-58.5f,zf(-58.5f)+3.55f},{-102.f,zf(-102.f)+3.55f}},
+               .052f,egWalk,Paving);
+    egFlatPoly({{-49.27f,zf(-49.27f)+.35f},{352.f,zf(352.f)+.35f},{352.f,zf(352.f)+3.55f},{-49.27f,zf(-49.27f)+3.55f}},
+               .052f,egWalk,Paving);
+    // carriageway: south of Zhishan 2 and north of the gate corner C
+    egFlatPoly({{-102.f,zf(-102.f)+3.55f},{-75.4f,zf(-75.4f)+3.55f},{-75.4f,zf(-75.4f)+15.55f},{-102.f,zf(-102.f)+15.55f}},
+               .030f,egRoad,Asphalt);
+    egFlatPoly({{-47.4f,zf(-47.4f)+3.55f},{352.f,zf(352.f)+3.55f},{352.f,zf(352.f)+15.55f},{-47.4f,zf(-47.4f)+15.55f}},
+               .030f,egRoad,Asphalt);
+    auto westFar=[&](float x0,float x1){
+        egFlatPoly({{x0,zf(x0)+15.55f},{x1,zf(x1)+15.55f},{x1,zf(x1)+18.55f},{x0,zf(x0)+18.55f}},.054f,egWalk,Paving);
+        egFlatPoly({{x0,zf(x0)+18.55f},{x1,zf(x1)+18.55f},{x1,zf(x1)+21.4f},{x0,zf(x0)+21.4f}},.048f,{.37f,.50f,.27f},Grass);
     };
-    // white median rail through the east-west road, with a gap for the gate crossing
-    whiteRail(27.75f,-39.f,2.5f);
-    whiteRail(27.75f,21.5f,177.f);
-    // deep-green box-section rail between the east carriageway and the woodland pavement
+    westFar(-102.f,-75.4f);
+    westFar(-47.4f,352.f);
+    // forecourt in front of Zhishan 2 (between the gate bay and the dorm wall)
+    egFlatPoly({{-76.f,zf(-76.f)+3.55f},{-49.4f,zf(-49.4f)+3.55f},{-49.4f,-10.0f},{-76.f,-6.3f}},.02f,egPave,WalkBrick);
+    // centre line dashes along the carriageway
+    auto dashX=[&](float x,float len){
+        egFlatPoly({{x,zf(x)+9.45f},{x+len,zf(x+len)+9.45f},{x+len,zf(x+len)+9.63f},{x,zf(x)+9.63f}},.061f,egWhite,Paving);
+    };
+    for(float x=-100.f;x<-79.f;x+=8.f) dashX(x,3.5f);
+    for(float x=-42.f;x<348.f;x+=8.f) dashX(x,3.5f);
+
+    // --- 4. Zhishan north side: forecourt, pavement, carriageway, far pavement --
+    auto fore=[&](vec2 a,vec2 b){
+        egFlatPoly({a,b,vec2(-26.7f,b.y),vec2(-26.7f,a.y)},.018f,egPave,WalkBrick);
+    };
+    fore(gC,vec2(-38.24f,62.f));
+    fore(vec2(-38.24f,62.f),vec2(-35.55f,74.08f));
+    fore(vec2(-35.55f,74.08f),vec2(-29.18f,146.85f));
+    egFlat(-29.2f,-26.7f,146.85f,168.f,.02f,egWalk,Paving);
+    egFlat(-62.f,-26.7f,-24.f,-16.48f,.016f,egPave,WalkBrick);
+    egFlat(-26.7f,-24.7f,-24.f,170.f,.052f,egWalk,Paving);
+    egFlat(-24.7f,-12.7f,-24.f,170.f,.030f,egRoad,Asphalt);
+    egFlat(-12.7f,-10.5f,-24.f,170.f,.054f,egWalk,Paving);
+    for(float z=-22.f;z<138.f;z+=8.f)
+        egFlat(-18.79f,-18.61f,z,z+3.5f,.061f,egWhite,Paving);
+
+    // --- 5. Zhishan east side: pavement, carriageway, far pavement, grass bank ---
+    auto eastStrip=[&](float o0,float o1,float y,vec3 col,Material mat,float x0,float x1){
+        egFlatPoly({{x0,ef(x0)+o0},{x1,ef(x1)+o0},{x1,ef(x1)+o1},{x0,ef(x0)+o1}},y,col,mat);
+    };
+    eastStrip(.30f,2.80f,.054f,egWalk,Paving,-331.5f,-12.7f);
+    eastStrip(2.80f,14.80f,.034f,egRoad,Asphalt,-331.5f,-12.7f);
+    eastStrip(14.80f,17.30f,.054f,egWalk,Paving,-331.5f,-12.7f);
+    eastStrip(17.30f,56.f,.012f,{.37f,.50f,.27f},Grass,-335.f,-29.f);
+    for(float x=-329.f;x<-14.f;x+=8.f)
+        egFlatPoly({{x,ef(x)+8.6f},{x-3.6f,ef(x-3.6f)+8.6f},{x-3.6f,ef(x-3.6f)+8.78f},{x,ef(x)+8.78f}},.061f,egWhite,Paving);
+    // deep-green box-section rail between the east carriageway and the far pavement
     {
-        vec2 u=egDir({0,1});
-        float x=6.0f;
+        float x=-12.7f;
         while(x>-331.f){
             float xn=std::max(-331.f,x-3.2f);
-            float z0=edge(x)+14.35f, z1=edge(xn)+14.35f;
+            float z0=ef(x)+14.65f, z1=ef(xn)+14.65f;
             vec2 a=egW(x,z0),b=egW(xn,z1);
             vec2 dir=glm::normalize(b-a); float len=glm::distance(a,b);
             vec2 m=(a+b)*.5f;
@@ -218,177 +206,177 @@ void eastGate(){
             box(m,dir,len,.06f,.16f,.22f,egGreenRail,Steel);
             box(a,dir,.09f,.09f,.05f,1.16f,egGreenRail,Steel);
             box(b,dir,.09f,.09f,.05f,1.16f,egGreenRail,Steel);
-            // V braces inside each bay
             tube(xyz(a,.18f),xyz(glm::mix(a,b,.5f),.66f),.028f,egGreenRail);
             tube(xyz(b,.18f),xyz(glm::mix(a,b,.5f),.66f),.028f,egGreenRail);
             x=xn;
         }
     }
     // drain grates along the woodland edge of the east pavement
-    {
-        vec2 u=egDir({0,1});
-        for(float x=1.f;x>-329.f;x-=2.1f){
-            float z=edge(x)+17.08f;
-            vec2 p=egW(x,z);
-            vec2 dir=glm::normalize(egW(x-1.f,edge(x-1.f)+17.08f)-p);
-            box(p,dir,.96f,.34f,.03f,.07f,{.19f,.19f,.18f},Steel);
-            for(int k=-2;k<=2;++k) box(p+dir*(k*.16f),dir,.045f,.30f,.07f,.085f,{.38f,.38f,.35f},Steel);
-        }
-        (void)u;
+    for(float x=-14.f;x>-329.f;x-=2.1f){
+        float z=ef(x)+17.15f;
+        vec2 p=egW(x,z);
+        vec2 dir=glm::normalize(egW(x-1.f,ef(x-1.f)+17.15f)-p);
+        box(p,dir,.96f,.34f,.03f,.07f,{.19f,.19f,.18f},Steel);
+        for(int k=-2;k<=2;++k) box(p+dir*(k*.16f),dir,.045f,.30f,.07f,.085f,{.38f,.38f,.35f},Steel);
     }
+    // low grey retaining wall at the far south end of the east pavement (08s keyframe)
+    box(egW(-326.f,ef(-326.f)+19.2f),egDir({0,-1}),10.5f,.55f,0.f,1.35f,{.70f,.70f,.67f},Plaster);
+    box(egW(-326.f,ef(-326.f)+19.2f),egDir({0,-1}),10.7f,.72f,1.35f,1.48f,{.78f,.78f,.74f},Plaster);
 
-    // --- 4. boundary fence: red-brick pillars, grey plinth and black iron bars ----
-    auto topFence=[&](float za,float zb){
-        if(zb-za<.7f) return;
-        int bays=std::max(1,int((zb-za)/3.9f)); float step=(zb-za)/bays;
-        for(int i=0;i<=bays;++i){
-            float z=za+i*step, x=eastgate::topEdgeX(z);
-            bool glazed=!(z>72.f && z<100.f);
-            egFencePillar({x,z},.56f,glazed,2.42f);
-            if(i<bays){
-                float zn=za+(i+1)*step, xn=eastgate::topEdgeX(zn);
-                egFenceBay({x,z},{xn,zn},.38f,2.28f);
-            }
+    // --- 6. white median rails on the three boundary roads ---------------------
+    auto whiteRail=[&](vec2 a,vec2 b){
+        vec2 A=egW(a),B=egW(b),U=glm::normalize(B-A);
+        float len=glm::distance(A,B);
+        if(len<1.4f) return;
+        int n=std::max(1,int(len/2.8f)); float step=len/n;
+        for(int i=0;i<=n;++i){
+            vec2 p=A+U*(i*step);
+            box(p,U,.16f,.38f,.025f,.18f,{.20f,.21f,.21f},Steel);
+            box(p,U,.085f,.085f,.18f,1.04f,egWhite,Steel);
+            box(p,U,.13f,.13f,1.00f,1.08f,egWhite,Steel);
+        }
+        for(int i=0;i<n;++i){
+            vec2 q0=A+U*(i*step),q1=A+U*((i+1)*step),mid=(q0+q1)*.5f;
+            box(mid,U,step,.055f,.95f,1.00f,egWhite,Steel);
+            box(mid,U,step,.045f,.20f,.25f,egWhite,Steel);
+            for(int k=1;k<12;++k) box(glm::mix(q0,q1,k/12.f),U,.026f,.026f,.25f,.95f,egWhite,Steel);
         }
     };
-    topFence(0.f,gateZ-gateHalf-.55f);
-    topFence(gateZ+gateHalf+.55f,162.6f);
-    // east boundary fence along the Z1-Z5 side
-    {
-        float x=6.2f;
-        while(x>-331.5f){
-            float xn=std::max(-331.5f,x-5.4f);
-            float z0=eastgate::eastEdgeZ(x), z1=eastgate::eastEdgeZ(xn);
-            bool glazed=true;
-            egFencePillar({x,z0},.56f,glazed,2.42f);
-            egFenceBay({x,z0},{xn,z1},.38f,2.28f);
-            if(xn<=-331.5f) egFencePillar({xn,z1},.56f,glazed,2.42f);
-            x=xn;
+    whiteRail({-100.f,zf(-100.f)+9.55f},{-79.f,zf(-79.f)+9.55f});
+    whiteRail({-42.f,zf(-42.f)+9.55f},{-27.5f,zf(-27.5f)+9.55f});
+    whiteRail({-10.5f,zf(-10.5f)+9.55f},{350.f,zf(350.f)+9.55f});
+    whiteRail({-18.7f,1.f},{-18.7f,138.f});
+    whiteRail({-327.f,ef(-327.f)+8.8f},{-27.f,ef(-27.f)+8.8f});
+
+    // --- 7. boundary fences hugging the dorm walls ------------------------------
+    auto fenceRun=[&](vec2 a,vec2 b,float maxBay=3.9f){
+        float L=glm::distance(a,b); if(L<.8f) return;
+        int bays=std::max(1,int(L/maxBay)); float st=L/bays;
+        vec2 d=(b-a)/L;
+        for(int i=0;i<=bays;++i){
+            vec2 p=a+d*(i*st);
+            egFencePillar(p,.56f,true,2.42f);
+            if(i<bays) egFenceBay(p,p+d*st,.38f,2.28f);
         }
-    }
+    };
+    fenceRun({351.85f,-35.65f},{308.10f,-52.75f});
+    fenceRun({308.10f,-52.75f},gS);
+    // gate bay gS..gC handled in section 8
+    fenceRun(gC,{-38.24f,62.f});
+    fenceRun({-38.24f,62.f},{-35.55f,74.08f});
+    fenceRun({-35.55f,74.08f},{-29.18f,146.85f});
+    fenceRun({-29.18f,146.85f},{-331.50f,174.02f});
 
-    // --- 5. gate cluster: brick pillars, glazed caps, iron leaves, canopy, gatehouse
-    const float gBase=egH(gateX,gateZ);
-    // main gate pillars
-    egFencePillar({gateX,gateZ-gateHalf-.35f},.92f,true,2.86f);
-    egFencePillar({gateX,gateZ+gateHalf+.35f},.92f,true,2.86f);
-    // two iron gate leaves, closed across the opening
-    egFenceBay({gateX,gateZ-gateHalf+.42f},{gateX,gateZ-.16f},.06f,2.56f);
-    egFenceBay({gateX,gateZ+.16f},{gateX,gateZ+gateHalf-.42f},.06f,2.56f);
-    // centre vertical stiles and lock plates
-    for(float s:{-1.f,1.f}){
-        box(egW(gateX,gateZ+s*.18f),egDir({0,1}),.10f,.09f,gBase+.09f,gBase+2.64f,egIron,Steel);
-    }
-    box(egW(gateX,gateZ),egDir({0,1}),.34f,.15f,gBase+1.12f,gBase+1.28f,{.42f,.42f,.39f},Steel);
-    // small white numbered plaque above the gate? keep the gate plain dark iron.
-
-    // dark-green canopy inside the gate, with the white round university emblem on its eave
+    // --- 8. gate cluster: pillars, iron leaves, canopy, emblem, gatehouse --------
+    egFencePillar(gS,.92f,true,2.86f);
+    egFencePillar(gC,.92f,true,2.86f);
     {
-        float y0=gBase+3.55f;
-        for(float x:{-3.7f,-.1f}) for(float z:{gateZ-5.2f,gateZ+5.2f}){
+        vec2 d=glm::normalize(gC-gS);
+        egFenceBay(gS+d*.55f,gMid-d*.16f,.06f,2.56f);
+        egFenceBay(gMid+d*.16f,gC-d*.55f,.06f,2.56f);
+        for(float s:{-1.f,1.f}){
+            vec2 q=gMid+d*(s*.18f);
+            box(egW(q),egDir(d),.10f,.09f,egH(q)+.09f,egH(q)+2.64f,egIron,Steel);
+        }
+        box(egW(gMid),egDir(d),.34f,.15f,egH(gMid)+1.12f,egH(gMid)+1.28f,{.42f,.42f,.39f},Steel);
+    }
+    // dark-green canopy over the inner platform, white round emblem on its outer eave
+    {
+        float gBase=egH(eastgate::gateX,-18.f);
+        float y1=gBase+3.55f, yr=gBase+4.35f;
+        for(float x:{-59.2f,-48.4f}) for(float z:{-21.6f,-17.0f}){
             vec3 foot=xyz(egW(x,z),egH(x,z));
             tube(foot,foot+vec3(0,3.55f,0),.065f,egDark);
-            // small diagonal knee brace
-            tube(foot+vec3(0,2.85f,0),xyz(egW(x+.5f,z),egH(x,z)+3.4f),.032f,egDark);
+            tube(foot+vec3(0,2.85f,0),xyz(egW(x,z-.55f),egH(x,z)+3.4f),.032f,egDark);
         }
-        // hipped fabric roof with a short ridge along z
-        vec2 A=egW(-4.5f,gateZ-6.0f),B=egW(-4.5f,gateZ+6.0f),
-             C=egW(.9f,gateZ+6.0f),D=egW(.9f,gateZ-6.0f);
-        float y1=gBase+3.55f, yr=gBase+4.35f;
-        vec2 R1=egW(-1.8f,gateZ-4.2f),R2=egW(-1.8f,gateZ+4.2f);
+        vec2 A=egW(-60.0f,-22.2f),B=egW(-47.6f,-22.2f),C=egW(-47.6f,-16.6f),D=egW(-60.0f,-16.6f);
+        vec2 R1=egW(-57.4f,-19.6f),R2=egW(-50.2f,-19.6f);
         auto V=[&](vec2 p,float y){return xyz(p,y);};
-        quad(V(D,y1),V(C,y1),V(R2,yr),V(R1,yr),egCanopy,Plain);
-        quad(V(B,y1),V(A,y1),V(R1,yr),V(R2,yr),egCanopy,Plain);
-        tri(V(A,y1),V(D,y1),V(R1,yr),egCanopy,Plain);
-        tri(V(C,y1),V(B,y1),V(R2,yr),egCanopy,Plain);
+        egUpQuad(V(A,y1),V(B,y1),V(R2,yr),V(R1,yr),egCanopy,Plain);
+        egUpQuad(V(D,y1),V(C,y1),V(R2,yr),V(R1,yr),egCanopy,Plain);
+        egUpTri(V(A,y1),V(D,y1),V(R1,yr),egCanopy,Plain);
+        egUpTri(V(C,y1),V(B,y1),V(R2,yr),egCanopy,Plain);
         // eave fascia bands
-        box(egW(.94f,gateZ),egDir({0,1}),12.1f,.13f,y1-.08f,y1+.10f,egCanopy*.86f,Plain);
-        box(egW(-4.54f,gateZ),egDir({0,1}),12.1f,.13f,y1-.08f,y1+.10f,egCanopy*.86f,Plain);
-        // white circular school emblem on the outward (road-facing) eave
-        vec3 emblem=xyz(egW(1.03f,gateZ),y1+.01f);
-        vec3 emShift=vec3(eastgate::u.x,0.f,eastgate::u.y);
-        egDisc(emblem,eastgate::u,.44f,egWhite,Plain,26);
-        egDisc(emblem+emShift*.012f,eastgate::u,.34f,egCanopy,Plain,26);
-        egDisc(emblem+emShift*.024f,eastgate::u,.20f,egWhite,Plain,26);
+        box(egW(gMid.x,-16.6f),egDir({1,0}),12.5f,.14f,y1-.08f,y1+.10f,egCanopy*.86f,Plain);
+        box(egW(gMid.x,-22.2f),egDir({1,0}),12.5f,.14f,y1-.08f,y1+.10f,egCanopy*.86f,Plain);
+        // white circular emblem on the outer (+z, road-facing) eave
+        vec3 emblem=xyz(egW(eastgate::gateX,-16.5f),y1+.01f);
+        vec3 emShift=vec3(eastgate::n.x,0.f,eastgate::n.y);
+        egDisc(emblem,eastgate::n,.44f,egWhite,Plain,26);
+        egDisc(emblem+emShift*.012f,eastgate::n,.34f,egCanopy,Plain,26);
+        egDisc(emblem+emShift*.024f,eastgate::n,.20f,egWhite,Plain,26);
     }
-
-    // red-brick flat-roofed gatehouse on the inner side of the gate
+    // red-brick flat-roofed gatehouse beside the gate bay (north of pillar C)
     {
-        vec2 c{-3.35f,20.6f};
+        vec2 c{-45.0f,-20.2f};
         float g=egH(c);
-        egBoxL(c,{0,1},6.3f,3.3f,0.f,3.15f,egBrick,StripTile);
-        egBoxL(c,{0,1},6.7f,3.7f,3.15f,3.34f,{.70f,.69f,.65f},Plaster);
-        // slim metal rail around the flat roof
-        for(int i=0;i<=9;++i){
-            float z=c.y-3.05f+i*6.1f/9.f;
-            tube(xyz(egW(c.x+1.50f,z),g+3.34f),xyz(egW(c.x+1.50f,z),g+3.82f),.024f,egDark);
+        egBoxL(c,{0,1},4.6f,3.0f,0.f,3.15f,egBrick,StripTile);
+        egBoxL(c,{0,1},4.9f,3.3f,3.15f,3.34f,{.70f,.69f,.65f},Plaster);
+        for(int i=0;i<=7;++i){
+            float z=c.y-2.2f+i*4.4f/7.f;
+            tube(xyz(egW(c.x-1.36f,z),g+3.34f),xyz(egW(c.x-1.36f,z),g+3.82f),.024f,egDark);
         }
-        tube(xyz(egW(c.x+1.50f,c.y-3.05f),g+3.80f),xyz(egW(c.x+1.50f,c.y+3.05f),g+3.80f),.032f,egDark);
-        // outward face: green-framed door and small window, white label patches (121955)
-        egBoxL({c.x+1.66f,19.4f},{0,1},1.18f,.08f,.05f,2.12f,{.20f,.30f,.27f},Plain);
-        egBoxL({c.x+1.70f,20.75f},{0,1},1.42f,.08f,1.10f,2.22f,{.17f,.31f,.33f},Windows);
-        egBoxL({c.x+1.73f,20.75f},{0,1},1.54f,.05f,1.05f,1.12f,{.78f,.79f,.76f},Plaster);
-        egBoxL({c.x+1.73f,20.75f},{0,1},1.54f,.05f,2.20f,2.27f,{.78f,.79f,.76f},Plaster);
-        // white notice / number plate beside the door
-        egBoxL({c.x+1.68f,18.35f},{0,1},.48f,.035f,1.48f,1.78f,egWhite,Plain);
-        egBoxL({c.x+1.70f,18.35f},{0,1},.34f,.03f,1.58f,1.68f,{.38f,.39f,.37f},Plain);
+        tube(xyz(egW(c.x-1.36f,c.y-2.2f),g+3.80f),xyz(egW(c.x-1.36f,c.y+2.2f),g+3.80f),.032f,egDark);
+        // door / window / plates on the gate-facing (-x) wall
+        egBoxL({c.x-1.56f,-21.2f},{0,1},1.15f,.08f,.05f,2.12f,{.20f,.30f,.27f},Plain);
+        egBoxL({c.x-1.60f,-20.0f},{0,1},1.40f,.08f,1.10f,2.22f,{.17f,.31f,.33f},Windows);
+        egBoxL({c.x-1.63f,-20.0f},{0,1},1.52f,.05f,1.05f,1.12f,{.78f,.79f,.76f},Plaster);
+        egBoxL({c.x-1.63f,-20.0f},{0,1},1.52f,.05f,2.20f,2.27f,{.78f,.78f,.76f},Plaster);
+        egBoxL({c.x-1.58f,-22.0f},{0,1},.46f,.035f,1.48f,1.78f,egWhite,Plain);
+        egBoxL({c.x-1.60f,-22.0f},{0,1},.32f,.03f,1.58f,1.68f,{.38f,.39f,.37f},Plain);
     }
 
-    // --- 6. red "中山大学" construction hoarding west of the gate ------------------
+    // --- 9. red "中山大学" hoarding along the Mingde carriageway edge -----------
     {
-        float xh=17.55f;
-        box(egW(xh,-16.5f),egDir({0,1}),42.f,.12f,.03f,2.42f,egRedBoard,Steel);
-        box(egW(xh,-16.5f),egDir({0,1}),42.2f,.16f,2.42f,2.55f,egWhite,Steel);
-        box(egW(xh,-16.5f),egDir({0,1}),42.2f,.18f,.03f,.18f,{.50f,.20f,.14f},Steel);
-        for(int i=0;i<=16;++i){
-            float z=-37.5f+i*2.625f;
-            box(egW(xh-.055f,z),egDir({0,1}),.06f,.04f,.20f,2.40f,{.48f,.18f,.13f},Steel);
-        }
-        // white running-script institution name on the outward face (+x)
-        sign(egW(xh+.075f,-25.5f),egDir({0,-1}),.80f,"中山大学",.66f,egRedBoard,egWhite);
-        sign(egW(xh+.075f,-6.0f),egDir({0,-1}),.80f,"中山大学",.66f,egRedBoard,egWhite);
+        auto zEdge=[&](float x){return zf(x)+3.66f;};
+        vec2 a{-45.f,zEdge(-45.f)}, b{35.f,zEdge(35.f)};
+        vec2 mid=(a+b)*.5f; float len=glm::distance(a,b);
+        vec2 d=glm::normalize(b-a);
+        box(egW(mid),egDir(d),len,.12f,.03f,2.42f,egRedBoard,Steel);
+        box(egW(mid),egDir(d),len+.15f,.16f,2.42f,2.55f,egWhite,Steel);
+        box(egW(mid),egDir(d),len+.15f,.18f,.03f,.18f,{.50f,.20f,.14f},Steel);
+        vec2 su=egDir({1,0});
+        sign(egW(mid.x-17.f,zEdge(mid.x-17.f)+.10f),su,.80f,"中山大学",.66f,egRedBoard,egWhite);
+        sign(egW(mid.x+17.f,zEdge(mid.x+17.f)+.10f),su,.80f,"中山大学",.66f,egRedBoard,egWhite);
     }
 
-    // --- 7. blue road name sign on the Z1-Z2 north pavement -----------------------
+    // --- 10. blue road name sign on the Zhishan north forecourt ------------------
     {
-        vec3 foot=xyz(egW(4.9f,58.f),0.f);
+        vec2 p{-35.f,40.f};
+        vec3 foot=xyz(egW(p),0.f);
         tube(foot,foot+vec3(0,3.25f,0),.075f,{.42f,.44f,.45f});
-        vec2 u=egDir({0,-1}); // readable from the outside pavement / road
-        sign(egW(4.9f,58.f),u,2.62f,"广外西路 Guangwai Rd. W",.22f,egBlue,egWhite);
-        sign(egW(4.9f,58.f),u,2.06f,"中大东二路 Zhongdaer Rd. E.",.22f,egBlue,egWhite);
+        vec2 u=egDir({0,-1}); // readable from the carriageway (+x local)
+        sign(egW(p),u,2.62f,"广外西路 Guangwai Rd. W",.22f,egBlue,egWhite);
+        sign(egW(p),u,2.06f,"中大东二路 Zhongdaer Rd. E.",.22f,egBlue,egWhite);
     }
 
-    // --- 8. GOGO commercial block across the road (massing, colonnade, facade signs) ---
+    // --- 11. GOGO commercial block across the north carriageway ------------------
     {
-        const float frontX=47.f;
-        // main 4-storey block
-        egBoxL({63.f,69.f},{0,1},102.f,32.f,-.05f,16.3f,egGogoCream,Plaster);
-        egBoxL({63.f,69.f},{0,1},104.f,34.f,16.3f,17.35f,egGogoCornice,Plaster);
-        // hotel / KTV wing at the east end
-        egBoxL({66.f,143.f},{0,1},44.f,38.f,-.05f,18.6f,{.84f,.80f,.69f},Plaster);
-        egBoxL({66.f,143.f},{0,1},46.f,40.f,18.6f,19.55f,egGogoCornice,Plaster);
+        const float frontX=-10.5f;
+        // main 4-storey block and KTV/hotel wing
+        egBoxL({5.5f,69.f},{0,1},102.f,32.f,-.05f,16.3f,egGogoCream,Plaster);
+        egBoxL({5.5f,69.f},{0,1},104.f,34.f,16.3f,17.35f,egGogoCornice,Plaster);
+        egBoxL({8.5f,143.f},{0,1},44.f,38.f,-.05f,18.6f,{.84f,.80f,.69f},Plaster);
+        egBoxL({8.5f,143.f},{0,1},46.f,40.f,18.6f,19.55f,egGogoCornice,Plaster);
         // tall entrance canopy over the central glass podium
-        egBoxL({44.2f,69.f},{0,1},44.f,7.8f,4.55f,5.22f,egGogoCornice,Plaster);
-        // large square colonnade columns along the shopfronts
+        egBoxL({-13.3f,69.f},{0,1},44.f,7.8f,4.55f,5.22f,egGogoCornice,Plaster);
+        // square colonnade columns along the shopfronts
         for(float z=22.f;z<118.f;z+=8.f){
             if(z>48.f&&z<90.f) continue;
-            egBoxL({45.6f,z},{0,1},.95f,.95f,0.f,4.55f,{.82f,.79f,.71f},Plaster);
+            egBoxL({-11.9f,z},{0,1},.95f,.95f,0.f,4.55f,{.82f,.79f,.71f},Plaster);
         }
-        for(float z=53.f;z<88.f;z+=9.6f) egBoxL({44.4f,z},{0,1},.82f,.82f,0.f,4.55f,egGogoCornice,Plaster);
-        // facade colour panels (pink cartoon wall, brick-red McDonald's bay, cream wing)
+        for(float z=53.f;z<88.f;z+=9.6f) egBoxL({-13.1f,z},{0,1},.82f,.82f,0.f,4.55f,egGogoCornice,Plaster);
+        // facade colour panels, curtain wall and entrance glazing
         panel(egW(frontX-.02f,49.f),egW(frontX-.02f,89.f),5.30f,15.9f,egPink,Plain,{1,1});
         panel(egW(frontX-.02f,21.f),egW(frontX-.02f,48.6f),5.30f,16.1f,{.74f,.43f,.33f},Plain,{1,1});
         panel(egW(frontX-.02f,90.f),egW(frontX-.02f,117.f),5.30f,16.1f,{.82f,.79f,.71f},Plain,{1,1});
-        // central curtain wall and dark entrance glazing
         panel(egW(frontX-.05f,49.f),egW(frontX-.05f,89.f),.25f,4.55f,{.18f,.30f,.30f},Curtain,{12,2});
         panel(egW(frontX-.10f,60.f),egW(frontX-.10f,78.f),5.45f,12.3f,{.30f,.16f,.25f},Frost,{3,2});
-        // side glazing on the east wing
         panel(egW(frontX+.02f,122.f),egW(frontX+.02f,164.f),.4f,4.3f,{.20f,.32f,.31f},Curtain,{10,1});
-        // white vertical pilaster strips
         for(float z:{24.f,41.f,48.5f,61.f,76.f,89.2f,101.f,117.f})
             egBoxL({frontX-.18f,z},{0,1},.42f,.30f,5.25f,16.25f,egGogoCornice,Plaster);
         // GOGO signs
-        vec2 su=egDir({0,1}); // text advances east, faces the campus
+        vec2 su=egDir({0,1});
         auto gs=[&](float z,float y,const char* text,float h,vec3 board,vec3 ink){
             sign(egW(frontX-.14f,z),su,y,text,h,board,ink);
         };
@@ -401,17 +389,16 @@ void eastGate(){
         gs(143.f,11.35f,"YBOX KTV",.80f,egYellow,{.10f,.10f,.09f});
         gs(143.f,4.40f,"BANANA FUN HOTEL",.48f,{.90f,.88f,.78f},{.82f,.63f,.18f});
         gs(143.f,13.7f,"GOGO",.72f,{.84f,.80f,.69f},{.72f,.55f,.18f});
-        // small red-orange kiosk on the forecourt
-        egBoxL({44.2f,38.f},{0,1},2.6f,2.2f,0.f,2.35f,{.72f,.30f,.18f},Plaster);
-        egBoxL({44.2f,38.f},{0,1},2.9f,2.5f,2.35f,2.55f,{.86f,.84f,.78f},Plaster);
-        // palm trees in front of the mall
-        for(int i=0;i<5;++i) palm(egW(43.4f,28.f+i*29.f),17+i*5,true);
+        // small red-orange kiosk and palm trees on the pavement in front of the mall
+        egBoxL({-11.6f,38.f},{0,1},2.6f,1.9f,0.f,2.35f,{.72f,.30f,.18f},Plaster);
+        egBoxL({-11.6f,38.f},{0,1},2.9f,2.2f,2.35f,2.55f,{.86f,.84f,.78f},Plaster);
+        for(int i=0;i<5;++i) palm(egW(-11.8f,28.f+i*29.f),17+i*5,true);
     }
 
-    // --- 9. grass bank and woodland east of the east road -------------------------
+    // --- 12. grass bank and woodland east of the east carriageway ---------------
     for(int i=0;i<26;++i){
         float x=2.f-i*12.6f;
-        float z=edge(x)+24.f+22.f*(.5f+.5f*sinf(i*2.3f));
+        float z=ef(x)+24.f+22.f*(.5f+.5f*sinf(i*2.3f));
         vec2 p=egW(x,z);
         float h=9.5f+4.f*(.5f+.5f*sinf(i*1.7f));
         limb(xyz(p,-.08f),xyz(p+direction(i*1.1f)*.42f,h*.60f),.13f,.055f,5,Bark,{.39f,.32f,.26f});
@@ -420,13 +407,11 @@ void eastGate(){
             branch(xyz(p,h*.52f),d,h*.55f,h*.62f,vec3(.20f,.45f,.22f)*(.82f+.18f*sinf(i+j*1.7f)),0.f);
         }
     }
-    // scattered low shrubs on the grass bank
     for(int i=0;i<18;++i){
         float x=-4.f-i*18.f;
-        float z=edge(x)+20.f+4.f*(.5f+.5f*cosf(i*1.9f));
+        float z=ef(x)+20.f+4.f*(.5f+.5f*cosf(i*1.9f));
         vec2 p=egW(x,z);
         for(int k=0;k<3;++k)
             branch(xyz(p,.05f),direction(i+k*2.1f),1.6f,.75f,vec3(.35f,.52f,.27f),.15f);
     }
-    (void)gBase;
 }

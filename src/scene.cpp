@@ -507,11 +507,20 @@ Scene::Scene():buildings(loadBuildings()) {
                     mesh.rect(a+u*j,u,3.9f,.21f,.105f,ivory);
         }
     };
-    street(trace({{1139,955},{1230,867},{1317,789},{1361,757},{1406,737},{1430,964},
-        {1536,958},{1555,1165},{1476,1175},{1375,1214},{1234,1075},{1139,955}}),12,true);
-    street(trace({{1234,1075},{1282,1035},{1342,998},{1395,978},{1427,964}}),14,true);
+    // Round 2: the north-east three segments of the ring are gone. The eastern
+    // boundary is rebuilt outside the dorm fences in threshold.inl; r1 and r3
+    // stop just inside the new Mingde fence with small turning bulbs.
+    street(trace({{1555,1165},{1476,1175},{1375,1214},{1234,1075},{1139,955},
+        {1230,867},{1317,789},{1361,757},{1406,737}}),12,true);
+    street(trace({{1234,1075},{1282,1035},{1342,998},{1395,978},{1417.2f,967.8f}}),14,true);
     street(trace({{1230,867},{1252,911},{1282,946},{1312,968},{1342,998}}),9,true);
-    street(trace({{1312,968},{1352,931},{1382,929},{1423,926}}),7);
+    street(trace({{1312,968},{1352,931},{1382,929},{1415.35f,926.45f}}),7);
+    // New 8 m connector from the inner East Gate ramp toe to r6 and the old r1 end.
+    street(trace({{1407.6f,990.8f},{1408.6f,988.3f},{1411.5f,983.7f},{1414.4f,979.2f},
+        {1416.0f,974.7f},{1417.2f,967.8f}}),8);
+    // Turning bulbs at the two truncated road ends.
+    mesh.disc(mapPoint(1417.2f,967.8f),8.8f,.079f,asphalt,Asphalt,28);
+    mesh.disc(mapPoint(1415.35f,926.45f),4.6f,.079f,asphalt,Asphalt,28);
     street(trace({{1364,761},{1372,804},{1376,843},{1380,882},{1384,929}}),7);
     street(trace({{1300,805},{1325,809},{1370,804}}),6);
     street(trace({{1418,972},{1425,1067},{1430,1094},{1446,1133},{1450,1183}}),8);
@@ -754,7 +763,7 @@ Scene::Scene():buildings(loadBuildings()) {
         mesh.islandPalms(circle+q,q.x,false);
         objects.push_back({high,mesh.since(start),xyz(circle+q,2),6});
     }
-    streetscape(mapPoint(1494,943),185.f,[&]{mesh.eastGate();});
+    streetscape(mapPoint(1459,950),390.f,[&]{mesh.eastGate();});
     streetscape(mapPoint(1418,1031),56.f,[&]{mesh.eastCourt();});
     streetscape(mapPoint(1391,1005),39.f,[&]{mesh.northCourt();});
     streetscape(mapPoint(1387,1043),54.f,[&]{mesh.westCourt();});

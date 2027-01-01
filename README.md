@@ -1,6 +1,6 @@
 # 东校园生活区 · 四园建模与交互漫游
 
-中山大学计算机图形学期末项目，2026 年 12 月 30 日。使用 C++17、OpenGL 3.3 Core 和 Blender。场景覆盖明德园、格致园、慎思园、至善园的 32 个楼号及 17 条道路与通道。两栋重点食堂通过 **Blender → OBJ / MTL → Assimp → OpenGL** 进入同一个可交互场景。
+中山大学计算机图形学期末项目，2026 年 12 月 30 日。使用 C++17、OpenGL 3.3 Core 和 Blender。场景覆盖明德园、格致园、慎思园、至善园的 32 个楼号及 18 条道路与通道。两栋重点食堂通过 **Blender → OBJ / MTL → Assimp → OpenGL** 进入同一个可交互场景。
 
 ![三饭西门](docs/fieldwork3/west3.jpg)
 
@@ -12,16 +12,16 @@
 
 楼层用途依据三饭门牌及拍摄说明。二楼原第四食堂已停用。楼梯尺寸、上层室内隔断、家具和活动中心功能分区均为推定。
 
-[实拍与语音讲解的 20 处对照](docs/fieldwork3/README.md) · [三饭长桌](docs/fieldwork3/third.jpg) · [二饭自选区](docs/fieldwork3/buffet.jpg) · [上层吊灯](docs/fieldwork3/upper.jpg) · [推定门岗](docs/fieldwork3/threshold.jpg)
+[实拍与语音讲解的 20 处对照](docs/fieldwork3/README.md) · [三饭长桌](docs/fieldwork3/third.jpg) · [二饭自选区](docs/fieldwork3/buffet.jpg) · [上层吊灯](docs/fieldwork3/upper.jpg) · [东门 · 门区正面](docs/atelier/eastgate-threshold.jpg)
 
 [四园边界图](docs/atelier/Campus-Atlas.png) · [楼栋清单](docs/atelier/Campus-Buildings.csv) · [白模](docs/atelier/white.jpg) · [实机界面](docs/atelier/controls.jpg) · [验收记录](docs/fieldwork3/check.txt) · [原始方案](docs/proposal.md) · [素材与许可](THIRD_PARTY.md)
 
 ## 快速演示
 
-Windows x64 版完整解压，保持 `Campus.exe` 和 `assets/` 同级。需要支持 OpenGL 3.3 Core 的显卡驱动及系统中文字体（Windows 微软雅黑）。启动后面对三饭西门。按 J 看回收区，再按 J 依次看门廊、外梯和夜景。按 Enter 自动穿行，再按一次切换路线。用方向键或 WASD 接管步行。按 **Z** 循环看三饭的 11 个机位，按 **M** 依次查看天井、四楼、车棚、三饭、二饭、上层餐厅及推定门岗，Shift + M 反向切换，按 **H** 可隐藏面板。程序运行和离线源码编译都不需要安装 Blender。若没有出现窗口，先看启动目录下的 `campus-error.log` 并核对资源目录、字体和图形驱动。
+Windows x64 版完整解压，保持 `Campus.exe` 和 `assets/` 同级。需要支持 OpenGL 3.3 Core 的显卡驱动及系统中文字体（Windows 微软雅黑）。启动后面对三饭西门。按 J 看回收区，再按 J 依次看门廊、外梯和夜景。按 Enter 自动穿行，再按一次切换路线。用方向键或 WASD 接管步行。按 **Z** 循环看三饭的 11 个机位，按 **M** 依次查看天井、四楼、车棚、三饭、二饭、上层餐厅及东门周边，Shift + M 反向切换，按 **H** 可隐藏面板。程序运行和离线源码编译都不需要安装 Blender。若没有出现窗口，先看启动目录下的 `campus-error.log` 并核对资源目录、字体和图形驱动。
 
 1. 按 **5** 俯视生活区，左键单击 M11、G1、S5 或 Z11 看楼栋信息。切换面板上的白模，核对轮廓与道路。
-2. 按 **J** 在 58 个建筑视角间前进，按 **Shift + J** 后退。各机位有独立光照时间和云量，切换后暂停时钟。五饭看西南门、东北阶梯和幕墙，三饭看南塔、东门、北廊和雨棚。
+2. 按 **J** 在 61 个建筑视角间前进，按 **Shift + J** 后退。各机位有独立光照时间和云量，切换后暂停时钟。五饭看西南门、东北阶梯和幕墙，三饭看南塔、东门、北廊和雨棚。东门片区有进校坡道、门区正面、北面商圈、东边马路断面和明德东侧围栏 5 个机位。
 3. 在三饭东门按 **B** 对比柱廊阴影，再按 **0** 拉到全景，按 **L** 查看主画面三角形数改变。**T** 可以恢复日照变化。
 4. **空格** 开始或停止 39 秒循环航拍。按方向键或拖动鼠标接管。按 **X** 到下穿道，按 **G** 切换步行，沿上坡通往生活区。
 
@@ -38,7 +38,7 @@ Windows x64 版完整解压，保持 `Campus.exe` 和 `assets/` 同级。需要�
 | G，Esc，H                   | 步行或飞行，逐级解除锁定、取消选择或退出，显隐面板                                 |
 | B，L，T，方括号             | 阴影，距离分级，暂停 / 继续，前后调整 30 分钟。面板可调时间、云量、白模与标注      |
 
-步行保持约 1.70 米视点。下穿道、宿舍内廊、至善园 1、2 号楼梯、三饭东侧长梯和北门折返梯、二饭西南外梯与室内折返梯按近似高度跟随。允许穿墙穿过家具。没有补建寝室内部和后厨。
+步行保持约 1.70 米视点。下穿道、宿舍内廊、至善园 1、2 号楼梯、三饭东侧长梯和北门折返梯、二饭西南外梯与室内折返梯、东门 0.8 米台地和内外坡道按近似高度跟随。允许穿墙穿过家具。没有补建寝室内部和后厨。
 
 ## 从实拍到几何
 
@@ -51,13 +51,14 @@ Windows x64 版完整解压，保持 `Campus.exe` 和 `assets/` 同级。需要�
 | [至善园](src/courts.inl)与[沿街底商](src/zhishan_shops.inl) | 实体梯段、半圆平台、天井桥廊、空调、护栏、外廊及商铺。新增视频确认为 1 号，按实拍调整双棕榈树池、红砖地、架空停车及门窗，其他楼栋保留自身轮廓并复用内院构件                                                                |
 | 明德园与慎思园                                            | [6 号楼](src/mingde6.inl)、[校医院](src/clinic.inl)、[2、9、12 号楼店面](src/mingde_shops.inl)按补拍细化。[慎思园](src/fieldwork.inl)粉砖照片未拍到门牌，先以 S5 表现                                                          |
 | 格致园                                                    | 依文字描述按至善园原型适配 G1 至 G3，G3 使用双翼组合。修正 G1、G2 底面重叠，现场朝向、层数和入口待确认                                                                                                                     |
-| 公共空间                                                  | [中心花坛与步道](src/details.inl)、[绿化](src/arbor.inl)、[共享单车](tools/atelier/bicycle.py)、停车带、路灯、沿街树池。场地树木统计为 986 棵，楼体网格内的天井棕榈另计。视频中的[下穿道和周边](src/perimeter.inl)用作环境延伸 |
+| 东门片区与 GOGO 商圈                                       | 依据 2027-01-01 东门及周边实拍：围栏贴明德园东墙、至善园北墙和东墙，三条道路移至围栏外；东门设在五饭与至善园之间，保留 0.8 米台地、3.2 米外坡和 22 米内坡；GOGO 星园、围栏、护栏、草坡和挡土墙按新边界内移。[进校坡道](docs/atelier/eastgate-approach.jpg) · [门区正面](docs/atelier/eastgate-threshold.jpg) · [北面商圈](docs/atelier/eastgate-north.jpg) · [东边马路断面](docs/atelier/eastgate-east.jpg) · [明德东侧围栏](docs/atelier/eastgate-mingde.jpg) |
+| 公共空间                                                  | [中心花坛与步道](src/details.inl)、[绿化](src/arbor.inl)、[共享单车](tools/atelier/bicycle.py)、停车带、路灯、沿街树池。场地树木统计为 845 棵，楼体网格内的天井棕榈另计。视频中的[下穿道和周边](src/perimeter.inl)用作环境延伸 |
 
 [平面底图](docs/atelier/Campus-Atlas.svg)按校方地图估读，北向上，底图像素 (1360, 979) 为原点，像素间距约 1.55 米。OpenGL 中 +X 朝东，+Z 朝南，+Y 朝上。清单里的高度取模型顶点最大 Y，含屋面设备。普通楼的包络与实际凹口、挑檐或楼梯会有差别。M11、Z11 的底面拐点见 [halls.csv](data/halls.csv)，其余位置、尺寸、层数见 [buildings.csv](data/buildings.csv)。
 
 第三批补拍有 5 段视频，另有前两批现场照片合并去重为 43 张，另有 `IMG_8637.MOV` 及约 93 秒的补拍视频、现场说明。按 [references.csv](data/references.csv) 逐栋区分精建、实拍局部、类型复用和文字推定。未确认的地块不新增楼号，慎思园仅列 S5 至 S10。绿地填充不代表现场施工结论。屋面、遮挡处、楼高与外围为近似复原，外围体块不参与四园编号和拾取。打包时保留资料索引与程序渲染，不包含现场原片。
 
-新增 [餐厅建模](tools/atelier/dining.py)、[宿舍天井](src/atrium.inl) 与 [推定门岗](src/threshold.inl)。运行时以 [楼层高度](src/scene.cpp) 及 [室内材质与照明](src/shaders.hpp) 配合楼板和灯具。建模依据见第三批机位清单。本页旧版影片分镜和四园总平面仍沿用原有路线和楼号。
+新增 [餐厅建模](tools/atelier/dining.py)、[宿舍天井](src/atrium.inl) 与 [东门片区](src/eastgate.hpp)（几何见 [threshold.inl](src/threshold.inl)）。运行时以 [楼层高度](src/scene.cpp) 及 [室内材质与照明](src/shaders.hpp) 配合楼板和灯具。建模依据见第三批机位清单。本页旧版影片分镜和四园总平面仍沿用原有路线和楼号。
 
 ## 从源码构建
 
@@ -79,8 +80,8 @@ GLAD 来自 GLFW 源码包。构建会把资产复制到可执行文件一侧。
 | [场景与分级](src/scene.cpp)        | 建筑跨入细节范围为 155 米，退出为 173 米。树木等物件为 115 / 133 米。重点楼使用两套建模网格，树冠试验用 [QEM](src/simplify.hpp) 把 80 面采样网格减到 20 面                                                   |
 | [实时绘制](src/renderer.cpp)       | 视锥剔除，4096² 光源深度图、PCF 阴影、4× MSAA、动态环境反射。顶点及索引缓冲合计 780,627,876 字节，原始顶点流 1,032,419,376 字节                                                                           |
 | [GLSL](src/shaders.hpp)            | 法线贴图、砖缝和路缘磨损、玻璃视差、叶片随风、双边滤波的屏幕空间环境光遮蔽、云层、暮色及夜灯。窗后景深用着色模拟                                                                                            |
-| [拾取与操作](src/main.cpp)         | 以深度测试和 R32UI 缓冲读取楼栋 ID。32 个编号与背景、58 个建筑机位、两座食堂 42 个中心拾取、15 个补拍视角、7 个视频视角及 6 个周边视角通过检查                                                              |
-| [建筑几何](src/geometry_audit.hpp) | [496 对编号底面](docs/fieldwork3/footprint-gaps.csv)无重叠。核对 17 条道路。再将食堂低位三角形投影到地面检查[两套网格与路面的间距](docs/fieldwork3/hall-geometry.csv)，M11 最小约 0.59 米，Z11 最小约 0.49 米 |
+| [拾取与操作](src/main.cpp)         | 以深度测试和 R32UI 缓冲读取楼栋 ID。32 个编号与背景、61 个建筑机位、两座食堂 42 个中心拾取、15 个补拍视角、7 个视频视角及 6 个周边视角通过检查                                                              |
+| [建筑几何](src/geometry_audit.hpp) | [496 对编号底面](docs/fieldwork3/footprint-gaps.csv)无重叠。核对 18 条道路。再将食堂低位三角形投影到地面检查[两套网格与路面的间距](docs/fieldwork3/hall-geometry.csv)，M11 最小约 0.59 米，Z11 最小约 0.49 米 |
 
 **实测环境**　NVIDIA GeForce RTX 4060 Laptop GPU，1440 × 900，垂直同步关闭。固定路线、相同起始时钟，两组均预热 6 帧，再计时 90 帧。三角面只计主画面，时间含场景、阴影、环境更新及后处理，排除 UI、交换缓冲与文件写入。
 
@@ -126,7 +127,7 @@ python tools/atlas.py . out --png
 - `--model` 导出中间几何和字形贴图。[campus.py](tools/atelier/campus.py) 建立四园编辑文件。Blender 坐标向东 +X、向北 +Y、高度 +Z，单位为米。32 栋楼按园区分组，公共空间保留，周边远景省略，88 棵近景树保留高精度枝干，891 棵使用远景网格，另有 7 棵独立建模的棕榈。实体模式用简化树冠，渲染使用已打包贴图。材质与光照适配 Cycles，最终效果看 OpenGL 程序。
 - `--study` 输出 11 组单体或场地 OBJ / MTL 和枝叶贴图。通用格式用于检查形体，无法完整表达实时招牌、视差窗景和程序材质。
 - `--check` 生成验收截图、核验日志及测量 CSV。运行 [atlas.py](tools/atlas.py) 必须指定这组文件的目录。默认只需 Python 标准库即可生成 SVG 和清单。加 `--png` 要求 ImageMagick 7 的 `magick`，会同时读取已有食堂效果图。
-- `--proof` 或 `--plates` 输出 77 幅 1440 × 900 预览或 3840 × 2160 成图，均写入 `plates/`。后者用于正式出版。`--map` 另输出带拍摄方向的 `Photo-Map` 导览图。
+- `--proof` 或 `--plates` 输出 80 幅 1440 × 900 预览或 3840 × 2160 成图，均写入 `plates/`。后者用于正式出版。`--map` 另输出带拍摄方向的 `Photo-Map` 导览图。
 - 如需同机位网格图，执行 `blender -b --factory-startup --disable-autoexec out/atelier/Campus-Atelier.blend --python-exit-code 4 -P tools/atelier/compare.py -- out/lines`。
 
 ### 3. 打开或验证 Blender 文件
