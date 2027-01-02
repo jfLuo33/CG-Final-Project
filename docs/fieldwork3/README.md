@@ -55,6 +55,8 @@ python tools/atelier/inspect_west.py dcc --obj halls/Z11_near.obj --out west-che
 
 东门片区另增三处边界机位：[北面围栏与商圈](../atelier/eastgate-north.jpg)、[东边马路断面](../atelier/eastgate-east.jpg)、[明德东侧围栏与马路](../atelier/eastgate-mingde.jpg)。第二轮按实拍将围栏贴回宿舍外墙，三条道路移到围栏外；第三轮把东门改到北侧围栏最西端拐角、朝北正对外侧人行道、车行道和 GOGO 商圈，北侧道路与 GOGO 随围栏平行偏转，门内保留 0.80 米台地、红砖内坡与门外 3.2 米短坡；GOGO 主楼西端退至明德路路口以东（对照 170009 转角视角），明德东侧车行道与远侧人行道保持贯通。
 
+GOGO 南侧停车场另有专用机位：[GOGO · 南侧停车场](../atelier/gogo-parking.jpg)。2027-01-02 按实拍把 GOGO 主楼与翼楼后退 13 米，在楼前布置 32 个垂直车位（16 + 16，正门留 14 米斑马线）、5.8 米车行通道与 1.9 米楼前人行道，东段开口设一进一出道闸、蓝色 P / 汽车出入口 / 无障碍停车位指示牌，小食亭移到道闸东侧。
+
 ## 复查通行
 
 在源码目录运行下列命令。检查需要 NumPy，绘制平面使用 Pillow。

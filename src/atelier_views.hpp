@@ -17,7 +17,7 @@ struct View {
         return {xyz(f,height+floorLift)+shift,xyz(t,aim)+shift*.21f,false,fov};
     }
 };
-inline const std::array<View,61> views{{
+inline const std::array<View,62> views{{
     {"terrace","五饭 · 南露台",{1394.34f,980.35f},{1403.92f,963.6f},2.14f,6.41f,42,935,.36f,5.1f,.51f},
     {"portico","五饭 · 西南门",{1320.12f,983.32f},{1332.31f,976.02f},1.72f,7.85f,55,947,.39f,2.83f,.43f},
     {"plaza","五饭 · 东北广场",{1407.55f,924.65f},{1409.01f,940.08f},2.11f,6.25f,46,589,.42f,4.27f,.56f},
@@ -79,6 +79,7 @@ inline const std::array<View,61> views{{
     {"eastgate-north","东门 · 北面围栏与商圈",{1440.95f,984.03f},{1474.33f,968.79f},1.7f,7.00f,56,1005,.50f,0,0},
     {"eastgate-east","东门 · 东边马路断面",{1545.17f,1020.52f},{1536.19f,1028.26f},1.7f,2.40f,58,1032,.52f,0,0},
     {"eastgate-mingde","东门 · 明德东侧围栏与马路",{1425.92f,979.23f},{1424.34f,917.29f},1.7f,2.80f,56,765,.46f,0,0},
+    {"gogo-parking","GOGO · 南侧停车场",{1469.55f,967.57f},{1488.41f,961.34f},1.7f,6.00f,62,1005,.48f,0,0},
 }};
 constexpr int first=60,fieldStart=20,clubStart=33,aisleStart=44,westStart=53;
 constexpr int clubCycle(int cursor,int delta=1) {

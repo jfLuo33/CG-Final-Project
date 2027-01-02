@@ -153,7 +153,7 @@ void eastGate(){
     // --- 1. base earth of the whole rebuilt district ----------------------------
     egFlatPoly({{-60.f,zf(-60.f)-.4f},{352.f,zf(352.f)-.4f},{352.f,zf(352.f)+21.6f},{-60.f,zf(-60.f)+21.6f}},
                -.031f,egBase,Paving);
-    egFlatPoly({gp(-2.f,-20.f),gp(54.f,-20.f),gp(54.f,172.f),gp(-2.f,172.f)},-.031f,egBase,Paving);
+    egFlatPoly({gp(-2.f,-20.f),gp(74.f,-20.f),gp(74.f,172.f),gp(-2.f,172.f)},-.031f,egBase,Paving);
     egFlatPoly({{-335.f,ef(-335.f)-2.f},{-8.f,ef(-8.f)-2.f},{-8.f,ef(-8.f)+62.f},{-335.f,ef(-335.f)+62.f}},
                -.029f,egBase,Paving);
 
@@ -376,27 +376,125 @@ void eastGate(){
         sign(egW(p),u,2.42f,"中大东二路 Zhongdaer Rd. E.",.22f,egBlue,egWhite);
     }
 
-    // --- 11. GOGO commercial block across the north carriageway ------------------
+    // --- 11. GOGO block with a surface car park in front -------------------------
     {
-        const float front=18.6f; // perpendicular distance from the north fence
-        // Main block starts east of the Mingde carriageway corner: its west wall
-        // (z = g0) sits beyond the Mingde road, far pavement and grass verge so
-        // the north-south road stays open through the junction.
+        // Round 4 (2027-01-02): the 4-storey block and the KTV/hotel wing step
+        // back 13 m. The strip between the far pavement and the facade holds a
+        // 5.8 m drive aisle, a 5.3 m row of perpendicular bays and a 1.9 m
+        // shopfront pavement, matching the surface car park at GOGO Phase 1.
+        const float front=31.6f;    // facade distance from the north fence (was 18.6)
         const float g0=7.f, g1=108.f, gc=(g0+g1)*.5f, gl=g1-g0;
+        const float aisleIn=18.6f;  // drive aisle starts where the far pavement ends
+        const float aisleOut=24.4f; // 5.8 m wide drive aisle
+        const float bayBack=29.7f;  // rear line of the 5.3 m perpendicular bays
+        const float walkBack=31.6f; // 1.9 m shopfront pavement
+        const float crossA=gc-7.f, crossB=gc+7.f;   // 50.5..64.5 pedestrian crossing
+        const float entryA=72.f, entryB=78.f;       // one-in/one-out driveway from the road
+
+        // surface car park ground: drive aisle, bay row and shopfront pavement
+        egFlatPoly({gp(aisleIn,g0),gp(aisleOut,g0),gp(aisleOut,g1),gp(aisleIn,g1)},.050f,egRoad,Asphalt);
+        egFlatPoly({gp(aisleOut,g0),gp(bayBack,g0),gp(bayBack,g1),gp(aisleOut,g1)},.052f,{.333f,.342f,.351f},Asphalt);
+        egFlatPoly({gp(bayBack,g0),gp(walkBack,g0),gp(walkBack,g1),gp(bayBack,g1)},.125f,egWalk,Paving);
+        // the same bands continue in front of the KTV/hotel wing
+        egFlatPoly({gp(aisleIn,g1),gp(aisleOut,g1),gp(aisleOut,166.f),gp(aisleIn,166.f)},.050f,egRoad,Asphalt);
+        egFlatPoly({gp(aisleOut,g1),gp(bayBack,g1),gp(bayBack,166.f),gp(aisleOut,166.f)},.052f,{.333f,.342f,.351f},Asphalt);
+        egFlatPoly({gp(bayBack,g1),gp(walkBack,g1),gp(walkBack,166.f),gp(bayBack,166.f)},.125f,egWalk,Paving);
+
+        // kerb between the far pavement and the car park, broken at the driveway
+        box(egW(gp(18.68f,(g0+entryA-.1f)*.5f)),egDir(AX),entryA-.1f-g0,.22f,0.f,.135f,{.58f,.57f,.54f},Plaster);
+        box(egW(gp(18.68f,(entryB+.1f+g1)*.5f)),egDir(AX),g1-entryB-.1f,.22f,0.f,.135f,{.58f,.57f,.54f},Plaster);
+        // kerb along the back of the bays, below the shopfront pavement
+        box(egW(gp(29.78f,gc)),egDir(AX),gl,.18f,0.f,.16f,{.58f,.57f,.54f},Plaster);
+
+        // driveway: asphalt ramp across the far pavement, bollards on both sides
+        egFlatPoly({gp(15.80f,entryA),gp(18.60f,entryA),gp(18.60f,entryB),gp(15.80f,entryB)},.051f,egRoad,Asphalt);
+        for(float z:{entryA-.55f,entryB+.55f})
+            box(egW(gp(15.95f,z)),egDir(AX),.22f,.22f,0.f,.95f,{.86f,.74f,.20f},Steel);
+
+        // perpendicular bays: 16 west of the crossing (z 10..50) and 16 east (64..104)
+        auto bayLine=[&](float z){
+            egFlatPoly({gp(aisleOut+.05f,z-.06f),gp(bayBack-.05f,z-.06f),
+                        gp(bayBack-.05f,z+.06f),gp(aisleOut+.05f,z+.06f)},.058f,egWhite,Paving);
+        };
+        for(int i=0;i<=16;++i) bayLine(10.f+2.5f*i);
+        for(int i=0;i<=16;++i) bayLine(64.f+2.5f*i);
+        // zebra crossing linking the crossing to the main entrance
+        for(int i=0;i<10;++i){
+            float z0=crossA+.15f+i*1.4f;
+            egFlatPoly({gp(aisleIn+.15f,z0),gp(bayBack-.15f,z0),
+                        gp(bayBack-.15f,z0+.5f),gp(aisleIn+.15f,z0+.5f)},.056f,egWhite,Paving);
+        }
+
+        // barrier gate: one-in / one-out booms just inside the driveway
+        {
+            for(float z:{entryA+.25f,75.f,entryB-.25f})
+                box(egW(gp(19.6f,z)),egDir(AX),.30f,.30f,0.f,1.18f,{.86f,.74f,.20f},Steel);
+            auto boom=[&](float a,float b){
+                int n=4; float seg=(b-a)/n;
+                for(int i=0;i<n;++i)
+                    box(egW(gp(19.6f,a+seg*(i+.5f))),egDir(AX),seg-.02f,.09f,.96f,1.06f,
+                        i%2?egWhite:egRedBoard,Steel);
+            };
+            boom(entryA+.45f,74.85f);
+            boom(75.15f,entryB-.45f);
+        }
+
+        // blue parking sign beside the driveway: P / car entrance / accessible bay
+        {
+            vec2 p=gp(16.55f,79.65f);
+            vec3 foot=xyz(egW(p),0.f);
+            tube(foot,foot+vec3(0,3.60f,0),.07f,{.42f,.44f,.45f});
+            vec2 sp=egDir(AX);
+            sign(egW(p),sp,2.62f,"P",.76f,egBlue,egWhite);
+            sign(egW(p),sp,2.02f,"汽车出入口",.26f,egBlue,egWhite);
+            sign(egW(p),sp,1.62f,"无障碍停车位",.19f,egBlue,egWhite);
+        }
+
+        // six parked cars (paint along +d, parked nose-in toward the block)
+        {
+            const vec2 carAx{.99026f,-.13918f};
+            auto car=[&](float zc,vec3 paint){
+                egBoxL(gp(27.0f,zc),carAx,4.5f,1.8f,.28f,.92f,paint,Plain);
+                egBoxL(gp(26.9f,zc),carAx,2.7f,1.62f,.92f,1.46f,{.17f,.20f,.24f},Plain);
+                egBoxL(gp(26.9f,zc),carAx,2.4f,1.52f,1.46f,1.52f,paint,Plain);
+                for(float dd:{25.5f,28.4f}) for(float s:{-.88f,.88f}){
+                    vec3 c=xyz(egW(gp(dd,zc+s)),.33f);
+                    egDisc(c,egDir(AX),.33f,{.10f,.10f,.10f},Plain,12);
+                    egDisc(c,egDir(AX)*-1.f,.33f,{.10f,.10f,.10f},Plain,12);
+                }
+            };
+            car(11.25f,{.72f,.74f,.76f});
+            car(13.75f,{.16f,.20f,.34f});
+            car(18.75f,{.80f,.81f,.80f});
+            car(21.25f,{.86f,.87f,.86f});
+            car(26.25f,{.14f,.15f,.16f});
+            car(31.25f,{.13f,.14f,.15f});
+            car(36.25f,{.63f,.65f,.67f});
+            car(43.75f,{.44f,.46f,.48f});
+            car(46.25f,{.56f,.14f,.13f});
+            car(48.75f,{.64f,.66f,.68f});
+            car(65.25f,{.84f,.85f,.84f});
+            car(70.25f,{.15f,.23f,.43f});
+            car(75.25f,{.52f,.12f,.11f});
+            car(87.75f,{.71f,.67f,.58f});
+            car(92.75f,{.22f,.23f,.25f});
+            car(102.75f,{.74f,.70f,.60f});
+        }
+
         // main 4-storey block and KTV/hotel wing, parallel to the north fence
         egBoxL(gp(front+16.f,gc),AX,gl,32.f,-.05f,16.3f,egGogoCream,Plaster);
         egBoxL(gp(front+16.f,gc),AX,gl+2.f,34.f,16.3f,17.35f,egGogoCornice,Plaster);
         egBoxL(gp(front+19.f,137.f),AX,58.f,38.f,-.05f,18.6f,{.84f,.80f,.69f},Plaster);
         egBoxL(gp(front+19.f,137.f),AX,60.f,40.f,18.6f,19.55f,egGogoCornice,Plaster);
         // entrance canopy over the central glass podium
-        egBoxL(gp(17.3f,gc),AX,40.f,2.6f,6.10f,6.75f,egGogoCornice,Plaster);
+        egBoxL(gp(front-1.3f,gc),AX,40.f,2.6f,6.10f,6.75f,egGogoCornice,Plaster);
         // square colonnade columns along the shopfronts
         for(float z=g0+4.f;z<g1-2.f;z+=8.f){
             if(z>gc-20.f&&z<gc+20.f) continue;
             egBoxL(gp(front-1.35f,z),AX,.95f,.95f,0.f,4.55f,{.82f,.79f,.71f},Plaster);
         }
         for(float z=gc-16.f;z<gc+18.f;z+=9.6f)
-            egBoxL(gp(front-2.6f,z),AX,.82f,.82f,0.f,4.55f,egGogoCornice,Plaster);
+            egBoxL(gp(front-1.35f,z),AX,.82f,.82f,0.f,4.55f,egGogoCornice,Plaster);
         // facade colour panels, curtain wall and entrance glazing
         panel(gpW(front-.02f,g0+2.f),gpW(front-.02f,g0+33.f),5.30f,16.1f,{.74f,.43f,.33f},Plain,{1,1});
         panel(gpW(front-.02f,g0+33.f),gpW(front-.02f,g0+71.f),5.30f,15.9f,egPink,Plain,{1,1});
@@ -407,14 +505,14 @@ void eastGate(){
         panel(gpW(front-.10f,g0+41.f),gpW(front-.10f,g0+62.f),5.45f,12.3f,{.30f,.16f,.25f},Frost,{3,2});
         panel(gpW(front+.02f,112.f),gpW(front+.02f,163.f),.4f,4.3f,{.20f,.32f,.31f},Curtain,{10,1});
         // west end wall facing the Mingde road / east gate: cladding, glazing and signs
-        panel(gpW(50.58f,g0+.02f),gpW(18.62f,g0+.02f),.35f,4.50f,{.18f,.30f,.30f},Curtain,{12,1});
-        panel(gpW(50.58f,g0+.02f),gpW(35.f,g0+.02f),5.30f,15.9f,{.82f,.79f,.71f},Plain,{1,1});
-        panel(gpW(35.f,g0+.02f),gpW(18.62f,g0+.02f),5.30f,15.9f,egPink,Plain,{1,1});
-        panel(gpW(44.f,g0+.06f),gpW(24.f,g0+.06f),6.0f,11.4f,{.30f,.16f,.25f},Frost,{3,2});
+        panel(gpW(63.58f,g0+.02f),gpW(31.62f,g0+.02f),.35f,4.50f,{.18f,.30f,.30f},Curtain,{12,1});
+        panel(gpW(63.58f,g0+.02f),gpW(48.f,g0+.02f),5.30f,15.9f,{.82f,.79f,.71f},Plain,{1,1});
+        panel(gpW(48.f,g0+.02f),gpW(31.62f,g0+.02f),5.30f,15.9f,egPink,Plain,{1,1});
+        panel(gpW(57.f,g0+.06f),gpW(37.f,g0+.06f),6.0f,11.4f,{.30f,.16f,.25f},Frost,{3,2});
         {
             vec2 suW=egDir({-.99026f,.13918f}); // faces west, readable from the gate / Mingde road
-            sign(gpW(30.f,g0+.12f),suW,12.55f,"GOGO 星园",1.55f,egGogoCornice,{.88f,.32f,.55f});
-            sign(gpW(30.f,g0+.12f),suW,5.08f,"GOGO",.82f,{.62f,.30f,.48f},egWhite);
+            sign(gpW(43.f,g0+.12f),suW,12.55f,"GOGO 星园",1.55f,egGogoCornice,{.88f,.32f,.55f});
+            sign(gpW(43.f,g0+.12f),suW,5.08f,"GOGO",.82f,{.62f,.30f,.48f},egWhite);
         }
         for(float z:{g0+5.f,g0+20.f,g0+36.f,g0+52.f,g0+68.f,g0+84.f,g0+96.f})
             egBoxL(gp(front-.18f,z),AX,.42f,.30f,5.25f,16.25f,egGogoCornice,Plaster);
@@ -432,10 +530,10 @@ void eastGate(){
         gs(137.f,11.35f,"YBOX KTV",.80f,egYellow,{.10f,.10f,.09f});
         gs(137.f,4.40f,"BANANA FUN HOTEL",.48f,{.90f,.88f,.78f},{.82f,.63f,.18f});
         gs(137.f,13.7f,"GOGO",.72f,{.84f,.80f,.69f},{.72f,.55f,.18f});
-        // small red-orange kiosk and palm trees on the far pavement in front of the mall
-        egBoxL(gp(front-1.7f,20.f),AX,2.6f,1.9f,0.f,2.35f,{.72f,.30f,.18f},Plaster);
-        egBoxL(gp(front-1.7f,20.f),AX,2.9f,2.2f,2.35f,2.55f,{.86f,.84f,.78f},Plaster);
-        for(int i=0;i<6;++i) palm(gpW(front-1.55f,12.f+i*30.f),17+i*5,true);
+        // small red-orange kiosk beside the parking driveway, palms along the far pavement
+        egBoxL(gp(16.95f,83.5f),AX,2.6f,1.9f,0.f,2.35f,{.72f,.30f,.18f},Plaster);
+        egBoxL(gp(16.95f,83.5f),AX,2.9f,2.2f,2.35f,2.55f,{.86f,.84f,.78f},Plaster);
+        for(int i=0;i<6;++i) palm(gpW(16.6f,12.f+i*27.f),17+i*5,true);
     }
 
     // --- 12. grass bank and woodland east of the east carriageway ---------------

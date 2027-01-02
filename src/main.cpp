@@ -806,7 +806,7 @@ void runChecks(GLFWwindow* window,Renderer& renderer,Scene& scene,App& app,int w
                !inDistrict(world(-54.f,90.f)) && !inDistrict(world(120.f,60.f)),
                "East Gate district bounds");
         report<<"East Gate 0.80 m terrace, 3.2 m north apron (1:4), 22 m inner ramp, corner wrap and tree clearance PASS\n";
-        report<<study::views.size()<<" architecture cameras including East Gate ramp, front, north fence, east road and Mingde fence PASS\n";
+        report<<study::views.size()<<" architecture cameras including East Gate ramp, front, north fence, east road, Mingde fence and GOGO car park PASS\n";
     }
     for (int index=1;index<=4;++index) {
         app.jump(index);

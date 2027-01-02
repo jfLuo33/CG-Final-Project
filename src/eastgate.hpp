@@ -86,8 +86,9 @@ inline bool inDistrict(vec2 p,float margin=0.f){
     if(x>-62.f-margin&&x<-16.f+margin&&z>-46.f-margin&&z<-8.f+margin) return true;
     // Mingde fence outside strip (pavement, carriageway, far pavement and grass verge)
     if(x>-66.f-margin&&x<356.f+margin&&z>mingdeFenceZ(x)-1.5f-margin&&z<mingdeFenceZ(x)+21.6f+margin) return true;
-    // Zhishan north strip: fence, pavement, carriageway, far pavement and the GOGO block
-    if(z>-24.f-margin&&z<172.f+margin&&x>northFenceX(z)-1.5f-margin&&x<northRefX(z)+58.f+margin) return true;
+    // Zhishan north strip: fence, pavement, carriageway, far pavement, the GOGO
+    // surface car park and the stepped-back GOGO block (round 4).
+    if(z>-24.f-margin&&z<172.f+margin&&x>northFenceX(z)-1.5f-margin&&x<northRefX(z)+74.f+margin) return true;
     // Zhishan east band (fence, road, grass bank and woodland)
     if(x>-338.f-margin&&x<6.f+margin&&z>eastFenceZ(x)-1.5f-margin&&z<eastFenceZ(x)+58.f+margin) return true;
     return false;
