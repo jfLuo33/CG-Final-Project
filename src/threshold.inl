@@ -1,9 +1,8 @@
-// East gate district rebuilt from the 2027-01-01 survey (round 3).
+// East gate district rebuilt from the 2027-01-01 survey (round 5).
 // Fences hug the dorm walls; pavements and carriageways lie just outside them.
-// The gate sits at the fence elbow C(-49.27,-16.48) on the Zhishan north fence
-// and faces +x (north), opening straight onto the north pavement, the 12 m
-// carriageway and the GOGO block opposite. Local frame and unified height field
-// live in eastgate.hpp.
+// The gate sits on the Mingde east fence 17.3 m north of the elbow C and faces
+// +z (east), opening straight onto Mingde Road with the GOGO block opposite.
+// Local frame and unified height field live in eastgate.hpp.
 
 static constexpr vec3 egBrick{.612f,.290f,.212f}, egGlaze{.184f,.353f,.275f},
     egCanopy{.122f,.294f,.231f}, egIron{.114f,.118f,.118f}, egPave{.604f,.357f,.286f},
@@ -142,10 +141,13 @@ void eastGate(){
     auto zf=[](float x){return eastgate::mingdeFenceZ(x);};   // Mingde east fence
     auto ef=[](float x){return eastgate::eastFenceZ(x);};     // Zhishan east fence
     auto nf=[](float z){return eastgate::northRefX(z);};      // north fence line (straight reference)
-    const vec2 gW{eastgate::gateWX,eastgate::gateWZ}, gE{eastgate::gateEX,eastgate::gateEZ};
-    const vec2 gMid=(gW+gE)*.5f;
-    // Rotated frame along the north fence: d = perpendicular distance outward (north),
-    // z = reference coordinate along the fence (same origin as local z at d=0).
+    // Round 5: the gate sits on the Mingde east fence, 17.3 m north of the
+    // fence elbow C, and faces +z (east) across Mingde Road to GOGO.
+    const vec2 gS{eastgate::gateWX,zf(eastgate::gateWX)};   // south pillar
+    const vec2 gN{eastgate::gateEX,zf(eastgate::gateEX)};   // north pillar
+    const vec2 gC{-49.27f,-16.48f};                         // fence elbow C
+    // Rotated frame along the north fence: d = perpendicular distance outward
+    // (north, behind GOGO), z = reference coordinate along the fence.
     auto gp=[&](float d,float z){return vec2(nf(z)+.99026f*d,z-.13918f*d);};
     auto gpW=[&](float d,float z){return egW(gp(d,z));};
     const vec2 AX{.13918f,.99026f};
@@ -153,35 +155,45 @@ void eastGate(){
     // --- 1. base earth of the whole rebuilt district ----------------------------
     egFlatPoly({{-60.f,zf(-60.f)-.4f},{352.f,zf(352.f)-.4f},{352.f,zf(352.f)+21.6f},{-60.f,zf(-60.f)+21.6f}},
                -.031f,egBase,Paving);
-    egFlatPoly({gp(-2.f,-20.f),gp(74.f,-20.f),gp(74.f,172.f),gp(-2.f,172.f)},-.031f,egBase,Paving);
+    egFlatPoly({gp(-2.f,-20.f),gp(112.f,-20.f),gp(112.f,172.f),gp(-2.f,172.f)},-.031f,egBase,Paving);
     egFlatPoly({{-335.f,ef(-335.f)-2.f},{-8.f,ef(-8.f)-2.f},{-8.f,ef(-8.f)+62.f},{-335.f,ef(-335.f)+62.f}},
                -.029f,egBase,Paving);
 
-    // --- 2. gate terrace: 22 m inner brick ramp, platform and 3.2 m outer apron --
-    egPatch(-59.f,-44.f,-44.f,-9.9f,.03f,egPave,WalkBrick,1.2f,1.0f);
+    // --- 2. gate terrace: 22 m inner brick ramp, 10 m platform and 3.2 m outer apron
+    // The terrace runs east-west across the Mingde fence: low campus toe at
+    // z = zf(x)-32, rising to 0.80 m at the platform, then the 1:4 apron drops
+    // east onto the Mingde Road pavement.
     {
-        // grey pavement apron over the outer ramp, wrapping the fence corner
-        auto apron=[&](float d0,float d1,float z0,float z1){
-            auto P=[&](float d,float z){vec2 q=gp(d,z);return xyz(egW(q),egH(q)+.042f);};
-            egUpQuad(P(d0,z0),P(d1,z0),P(d1,z1),P(d0,z1),egWalk,Paving);
-        };
-        const float ds[]={0.f,1.6f,3.3f};
-        const float zs[]={-16.3f,-15.f,-13.6f,-12.2f,-10.8f,-10.4f,-9.9f};
-        for(int i=0;i+1<3;++i)
-            for(int j=0;j+1<7;++j)
-                apron(ds[i],ds[i+1],zs[j],zs[j+1]);
+        const float x0=-41.9f, x1=-22.1f;         // full sideF support width
+        const float s1=.05f;                      // brick patch stops at the fence line
+        const int nx=14, ns=26;
+        auto P=[&](float x,float s){float z=zf(x)+s;return xyz(egW(x,z),egH(x,z)+.03f);};
+        for(int i=0;i<nx;++i) for(int j=0;j<ns;++j){
+            float xa=glm::mix(x0,x1,i/float(nx)), xb=glm::mix(x0,x1,(i+1)/float(nx));
+            float sa=glm::mix(eastgate::toeS,s1,j/float(ns)), sb=glm::mix(eastgate::toeS,s1,(j+1)/float(ns));
+            egUpQuad(P(xa,sa),P(xb,sa),P(xb,sb),P(xa,sb),egPave,WalkBrick);
+        }
+        // grey pavement apron over the outer 1:4 ramp, across the full terrace width
+        const float ss[]={0.f,.4f,.8f,1.2f,1.6f,2.0f,2.4f,2.8f,3.25f};
+        auto A=[&](float x,float s){float z=zf(x)+s;return xyz(egW(x,z),egH(x,z)+.042f);};
+        for(int i=0;i<nx;++i) for(int j=0;j+1<9;++j){
+            float xa=glm::mix(x0,x1,i/float(nx)), xb=glm::mix(x0,x1,(i+1)/float(nx));
+            egUpQuad(A(xa,ss[j]),A(xb,ss[j]),A(xb,ss[j+1]),A(xa,ss[j+1]),egWalk,Paving);
+        }
     }
-    // dark stone inlay bands across the terrace (from 121955)
-    for(float x:{-54.6f,-51.6f})
-        egPatch(x,x+1.0f,-20.4f,-11.6f,.036f,{.68f,.66f,.61f},Paving,1.f,1.2f);
+    // dark stone inlay bands across the platform (parallel to the fence)
+    for(float s:{-8.2f,-4.4f}){
+        float zc=zf(eastgate::gateX)+s;
+        egPatch(-39.4f,-24.6f,zc-.45f,zc+.45f,.036f,{.68f,.66f,.61f},Paving,1.f,1.2f);
+    }
     // manholes and pale slabs on the terrace
-    for(auto q:{vec2(-55.2f,-18.6f),vec2(-50.6f,-18.8f),vec2(-54.2f,-12.4f),vec2(-50.6f,-15.4f)}){
+    for(auto q:{vec2(-34.6f,-26.9f),vec2(-29.4f,-26.5f),vec2(-35.2f,-22.6f),vec2(-29.0f,-21.8f)}){
         float y=egH(q)+.042f; vec2 p=egW(q);
         disc(p,.43f,y,{.23f,.235f,.225f},Steel,18);
         disc(p,.33f,y+.004f,{.31f,.31f,.295f},Steel,18);
         disc(p,.22f,y+.008f,{.24f,.245f,.235f},Steel,18);
     }
-    for(auto q:{vec2(-53.2f,-17.2f),vec2(-51.8f,-13.2f),vec2(-49.8f,-19.2f)})
+    for(auto q:{vec2(-33.0f,-25.4f),vec2(-30.4f,-24.2f),vec2(-34.0f,-20.6f)})
         egPatch(q.x-.95f,q.x+.95f,q.y-.62f,q.y+.62f,.045f,{.75f,.74f,.71f},Paving,1.8f,1.3f);
 
     // --- 3. Mingde east side: pavement, 12 m carriageway, far pavement ----------
@@ -281,75 +293,87 @@ void eastGate(){
         }
     };
     fenceRun({351.85f,-35.65f},{308.10f,-52.75f});
-    // Mingde fence ends at pillar C (gate west pillar).
-    fenceRun({308.10f,-52.75f},gW,3.9f,true,true);
-    // Zhishan north fence starts at the gate east pillar E and runs east.
-    fenceRun(gE,{-38.24f,62.f},3.9f,true);
+    // Mingde fence runs south from the far north to the NORTH gate pillar gN,
+    // breaks at the east-facing bay, resumes at the SOUTH pillar gS and
+    // continues south to the elbow C.
+    fenceRun({308.10f,-52.75f},gN,3.9f,true,true);
+    fenceRun(gS,gC,3.9f,true,false);
+    // Zhishan north fence starts at the elbow C and runs east.
+    fenceRun(gC,{-38.24f,62.f},3.9f,true);
     fenceRun({-38.24f,62.f},{-35.55f,74.08f},3.9f,true);
     fenceRun({-35.55f,74.08f},{-29.18f,146.85f},3.9f,true);
     fenceRun({-29.18f,146.85f},{-331.50f,174.02f},3.9f,true);
 
     // --- 8. gate cluster: pillars, open leaves, canopy, emblem, gatehouse -------
-    egFencePillar(gW,.92f,true,2.86f);
-    egFencePillar(gE,.92f,true,2.86f);
-    // brick base under the east gate pillar, reaching below the terrace bevel
-    egBoxL(gE,{0,1},1.06f,1.06f,-.95f,0.f,{.545f,.535f,.505f},Plaster);
+    egFencePillar(gS,.92f,true,2.86f);
+    egFencePillar(gN,.92f,true,2.86f);
+    // grey stone base under both gate pillars, reaching below the terrace bevel
+    for(vec2 g:{gS,gN}) egBoxL(g,{0,1},1.06f,1.06f,-.95f,0.f,{.545f,.535f,.505f},Plaster);
     {
-        // Double iron leaves are modelled open inward (-x) so the 5.2 m clear
-        // gateway reads from both the terrace and the outer pavement apron.
-        vec2 d=glm::normalize(gE-gW);
-        float leaf=(glm::distance(gW,gE)-.92f)*.5f;
-        vec2 nIn=glm::normalize(vec2(-d.y,d.x)); // toward campus interior (-x)
-        vec2 hW=gW+d*.46f, hE=gE-d*.46f;
-        egGateLeaf(hW,hW+nIn*leaf);
-        egGateLeaf(hE,hE+nIn*leaf);
+        // Double iron leaves are modelled open inward (toward the campus, -z) so
+        // the gateway reads from both the inner terrace and the outer apron.
+        vec2 d=glm::normalize(gN-gS);
+        float leaf=(glm::distance(gS,gN)-.92f)*.5f;
+        vec2 nIn=glm::normalize(vec2(d.y,-d.x)); // toward the campus (-z)
+        vec2 hS=gS+d*.46f, hN=gN-d*.46f;
+        egGateLeaf(hS,hS+nIn*leaf);
+        egGateLeaf(hN,hN+nIn*leaf);
     }
-    // dark-green hip canopy over the gateway, white round emblem on the north eave
+    // dark-green hip canopy over the gateway, white round emblem on the east eave
     {
         const float eave=4.52f, ridge=5.35f;
         auto V=[&](float x,float z,float y){return xyz(egW(x,z),y);};
-        // posts (foot sampled on the terrace/apron)
-        for(auto q:{vec2(-45.9f,-16.9f),vec2(-45.9f,-10.0f),vec2(-51.3f,-16.9f),vec2(-51.3f,-10.0f)}){
+        const float zfg=zf(eastgate::gateX);           // fence line at the gate axis
+        const float x0=-36.4f, x1=-27.6f;              // north-south extent (8.8 m)
+        const float z0=zfg-4.2f, z1=zfg+3.6f;          // campus / road eave lines
+        const float zr=zfg-.30f;                       // ridge, parallel to the fence
+        const float xr0=x0+1.35f, xr1=x1-1.35f;
+        // posts (foot sampled on the terrace / outer apron)
+        for(auto q:{vec2(-35.62f,z0+.55f),vec2(-28.38f,z0+.55f),
+                    vec2(-35.62f,z1-.55f),vec2(-28.38f,z1-.55f)}){
             vec3 foot=xyz(egW(q),egH(q));
             tube(foot,foot+vec3(0,eave-egH(q),0),.065f,egDark);
-            tube(foot+vec3(0,eave-egH(q)-.7f,0),xyz(egW(q.x+(q.x<-48.f?-.5f:.5f),q.y),eave-.05f),.03f,egDark);
+            float sx=q.x<-32.f?-.5f:.5f;
+            tube(foot+vec3(0,eave-egH(q)-.7f,0),xyz(egW(q.x+sx,q.y),eave-.05f),.03f,egDark);
         }
-        // hipped roof: eave rectangle x -51.6..-45.6, z -17.2..-9.7; ridge x=-48.6
-        float x0=-51.6f,x1=-45.6f,z0=-17.2f,z1=-9.7f,r1z=-15.4f,r2z=-11.5f,rx=-48.6f;
-        egUpQuad(V(x1,z0,eave),V(x1,z1,eave),V(rx,r2z,ridge),V(rx,r1z,ridge),egCanopy,Plain);
-        egUpQuad(V(x0,z1,eave),V(x0,z0,eave),V(rx,r1z,ridge),V(rx,r2z,ridge),egCanopy,Plain);
-        egUpTri(V(x0,z0,eave),V(x1,z0,eave),V(rx,r1z,ridge),egCanopy,Plain);
-        egUpTri(V(x1,z1,eave),V(x0,z1,eave),V(rx,r2z,ridge),egCanopy,Plain);
+        // hipped roof: eave rectangle x0..x1, z0..z1; ridge parallel to the fence
+        egUpQuad(V(x0,z0,eave),V(x1,z0,eave),V(xr1,zr,ridge),V(xr0,zr,ridge),egCanopy,Plain);
+        egUpQuad(V(x1,z1,eave),V(x0,z1,eave),V(xr0,zr,ridge),V(xr1,zr,ridge),egCanopy,Plain);
+        egUpTri(V(x0,z1,eave),V(x0,z0,eave),V(xr0,zr,ridge),egCanopy,Plain);
+        egUpTri(V(x1,z0,eave),V(x1,z1,eave),V(xr1,zr,ridge),egCanopy,Plain);
         // eave fascia bands
-        box(egW(-48.6f,z0),egDir({1,0}),6.2f,.14f,eave-.34f,eave+.04f,egCanopy*.86f,Plain);
-        box(egW(-48.6f,z1),egDir({1,0}),6.2f,.14f,eave-.34f,eave+.04f,egCanopy*.86f,Plain);
-        box(egW(x0,-13.45f),egDir({0,1}),7.7f,.14f,eave-.34f,eave+.04f,egCanopy*.86f,Plain);
-        box(egW(x1,-13.45f),egDir({0,1}),7.7f,.14f,eave-.34f,eave+.04f,egCanopy*.86f,Plain);
-        // white circular emblem on the north (+x, outward) eave
-        vec3 emblem=xyz(egW(x1-.03f,-13.44f),4.34f);
-        vec3 emShift=vec3(eastgate::u.x,0.f,eastgate::u.y);
-        egDisc(emblem,eastgate::u,.42f,egWhite,Plain,26);
-        egDisc(emblem+emShift*.012f,eastgate::u,.32f,egCanopy,Plain,26);
-        egDisc(emblem+emShift*.024f,eastgate::u,.19f,egWhite,Plain,26);
+        const float xm=(x0+x1)*.5f, zm=(z0+z1)*.5f;
+        box(egW(xm,z0),egDir({1,0}),x1-x0+.2f,.14f,eave-.34f,eave+.04f,egCanopy*.86f,Plain);
+        box(egW(xm,z1),egDir({1,0}),x1-x0+.2f,.14f,eave-.34f,eave+.04f,egCanopy*.86f,Plain);
+        box(egW(x0,zm),egDir({0,1}),z1-z0+.1f,.14f,eave-.34f,eave+.04f,egCanopy*.86f,Plain);
+        box(egW(x1,zm),egDir({0,1}),z1-z0+.1f,.14f,eave-.34f,eave+.04f,egCanopy*.86f,Plain);
+        // white circular emblem on the east (+z, outward) eave
+        vec3 emblem=xyz(egW(xm,z1-.03f),4.34f);
+        vec2 fE=egDir({0,1});
+        vec3 emShift=vec3(fE.x,0.f,fE.y);
+        egDisc(emblem,fE,.42f,egWhite,Plain,26);
+        egDisc(emblem+emShift*.012f,fE,.32f,egCanopy,Plain,26);
+        egDisc(emblem+emShift*.024f,fE,.19f,egWhite,Plain,26);
     }
-    // red-brick flat-roofed gatehouse on the terrace, left of the gateway when leaving
+    // red-brick flat-roofed gatehouse on the terrace, hugging the south pillar
     {
-        vec2 c{-51.6f,-19.5f};
+        vec2 c{-38.45f,-21.9f};
         float g=egH(c);
-        egBoxL(c,{1,0},4.6f,4.8f,0.f,3.15f,egBrick,StripTile);
-        egBoxL(c,{1,0},4.9f,5.1f,3.15f,3.34f,{.70f,.69f,.65f},Plaster);
+        egBoxL(c,{1,0},4.1f,4.6f,0.f,3.15f,egBrick,StripTile);
+        egBoxL(c,{1,0},4.4f,4.9f,3.15f,3.34f,{.70f,.69f,.65f},Plaster);
+        // roof railing on the gate side (+x face)
         for(int i=0;i<=7;++i){
-            float z=c.y-2.3f+i*4.6f/7.f;
-            tube(xyz(egW(c.x+2.32f,z),g+3.34f),xyz(egW(c.x+2.32f,z),g+3.82f),.024f,egDark);
+            float z=c.y-2.1f+i*4.2f/7.f;
+            tube(xyz(egW(c.x+2.07f,z),g+3.34f),xyz(egW(c.x+2.07f,z),g+3.82f),.024f,egDark);
         }
-        tube(xyz(egW(c.x+2.32f,c.y-2.3f),g+3.80f),xyz(egW(c.x+2.32f,c.y+2.3f),g+3.80f),.032f,egDark);
-        // door on the +x (terrace-facing) wall, window on the +z (gate-facing) wall
-        egBoxL({c.x+2.30f,-20.4f},{0,1},1.15f,.08f,.05f,2.12f,{.20f,.30f,.27f},Plain);
-        egBoxL({c.x,-17.08f},{1,0},1.50f,.08f,1.10f,2.22f,{.17f,.31f,.33f},Windows);
-        egBoxL({c.x,-17.10f},{1,0},1.62f,.05f,1.05f,1.12f,{.78f,.79f,.76f},Plaster);
-        egBoxL({c.x,-17.10f},{1,0},1.62f,.05f,2.20f,2.27f,{.78f,.78f,.76f},Plaster);
-        egBoxL({c.x+2.30f,-18.6f},{0,1},.46f,.035f,1.48f,1.78f,egWhite,Plain);
-        egBoxL({c.x+2.32f,-18.6f},{0,1},.32f,.03f,1.58f,1.68f,{.38f,.39f,.37f},Plain);
+        tube(xyz(egW(c.x+2.07f,c.y-2.15f),g+3.80f),xyz(egW(c.x+2.07f,c.y+2.15f),g+3.80f),.032f,egDark);
+        // door on the +z (ramp-facing) wall, window on the +x (gate-facing) wall
+        egBoxL({c.x-.4f,c.y+2.32f},{1,0},1.15f,.08f,.05f,2.12f,{.20f,.30f,.27f},Plain);
+        egBoxL({c.x+2.07f,c.y},{0,1},1.50f,.08f,1.10f,2.22f,{.17f,.31f,.33f},Windows);
+        egBoxL({c.x+2.09f,c.y},{0,1},1.62f,.05f,1.05f,1.12f,{.78f,.79f,.76f},Plaster);
+        egBoxL({c.x+2.09f,c.y},{0,1},1.62f,.05f,2.20f,2.27f,{.78f,.78f,.76f},Plaster);
+        egBoxL({c.x-.4f,c.y+2.34f},{1,0},.46f,.035f,1.48f,1.78f,egWhite,Plain);
+        egBoxL({c.x-.4f,c.y+2.36f},{1,0},.32f,.03f,1.58f,1.68f,{.38f,.39f,.37f},Plain);
     }
 
     // --- 9. red "中山大学" hoarding along the Mingde carriageway edge -----------
@@ -481,55 +505,555 @@ void eastGate(){
             car(102.75f,{.74f,.70f,.60f});
         }
 
-        // main 4-storey block and KTV/hotel wing, parallel to the north fence
-        egBoxL(gp(front+16.f,gc),AX,gl,32.f,-.05f,16.3f,egGogoCream,Plaster);
-        egBoxL(gp(front+16.f,gc),AX,gl+2.f,34.f,16.3f,17.35f,egGogoCornice,Plaster);
-        egBoxL(gp(front+19.f,137.f),AX,58.f,38.f,-.05f,18.6f,{.84f,.80f,.69f},Plaster);
-        egBoxL(gp(front+19.f,137.f),AX,60.f,40.f,18.6f,19.55f,egGogoCornice,Plaster);
-        // entrance canopy over the central glass podium
-        egBoxL(gp(front-1.3f,gc),AX,40.f,2.6f,6.10f,6.75f,egGogoCornice,Plaster);
-        // square colonnade columns along the shopfronts
-        for(float z=g0+4.f;z<g1-2.f;z+=8.f){
-            if(z>gc-20.f&&z<gc+20.f) continue;
-            egBoxL(gp(front-1.35f,z),AX,.95f,.95f,0.f,4.55f,{.82f,.79f,.71f},Plaster);
-        }
-        for(float z=gc-16.f;z<gc+18.f;z+=9.6f)
-            egBoxL(gp(front-1.35f,z),AX,.82f,.82f,0.f,4.55f,egGogoCornice,Plaster);
-        // facade colour panels, curtain wall and entrance glazing
-        panel(gpW(front-.02f,g0+2.f),gpW(front-.02f,g0+33.f),5.30f,16.1f,{.74f,.43f,.33f},Plain,{1,1});
-        panel(gpW(front-.02f,g0+33.f),gpW(front-.02f,g0+71.f),5.30f,15.9f,egPink,Plain,{1,1});
-        panel(gpW(front-.02f,g0+71.f),gpW(front-.02f,g0+98.f),5.30f,16.1f,{.82f,.79f,.71f},Plain,{1,1});
-        panel(gpW(front-.05f,g0+2.f),gpW(front-.05f,g0+31.f),.30f,4.55f,{.18f,.30f,.30f},Curtain,{8,2});
-        panel(gpW(front-.05f,g0+33.f),gpW(front-.05f,g0+71.f),.25f,4.55f,{.18f,.30f,.30f},Curtain,{12,2});
-        panel(gpW(front-.05f,g0+73.f),gpW(front-.05f,g0+98.f),.30f,4.55f,{.18f,.30f,.30f},Curtain,{7,2});
-        panel(gpW(front-.10f,g0+41.f),gpW(front-.10f,g0+62.f),5.45f,12.3f,{.30f,.16f,.25f},Frost,{3,2});
-        panel(gpW(front+.02f,112.f),gpW(front+.02f,163.f),.4f,4.3f,{.20f,.32f,.31f},Curtain,{10,1});
-        // west end wall facing the Mingde road / east gate: cladding, glazing and signs
-        panel(gpW(63.58f,g0+.02f),gpW(31.62f,g0+.02f),.35f,4.50f,{.18f,.30f,.30f},Curtain,{12,1});
-        panel(gpW(63.58f,g0+.02f),gpW(48.f,g0+.02f),5.30f,15.9f,{.82f,.79f,.71f},Plain,{1,1});
-        panel(gpW(48.f,g0+.02f),gpW(31.62f,g0+.02f),5.30f,15.9f,egPink,Plain,{1,1});
-        panel(gpW(57.f,g0+.06f),gpW(37.f,g0+.06f),6.0f,11.4f,{.30f,.16f,.25f},Frost,{3,2});
-        {
-            vec2 suW=egDir({-.99026f,.13918f}); // faces west, readable from the gate / Mingde road
-            sign(gpW(43.f,g0+.12f),suW,12.55f,"GOGO 星园",1.55f,egGogoCornice,{.88f,.32f,.55f});
-            sign(gpW(43.f,g0+.12f),suW,5.08f,"GOGO",.82f,{.62f,.30f,.48f},egWhite);
-        }
-        for(float z:{g0+5.f,g0+20.f,g0+36.f,g0+52.f,g0+68.f,g0+84.f,g0+96.f})
-            egBoxL(gp(front-.18f,z),AX,.42f,.30f,5.25f,16.25f,egGogoCornice,Plaster);
-        // GOGO signs facing the road (south-west)
+        // ---- GOGO 新天地: facade rebuilt from the 2027-01-01 survey (170009 / 170131 /
+        // 171501); online material only fills the unseen east end. Order west -> east,
+        // as read from the East Gate:
+        //   z   7.0-30.5  new-wing hotel tower (YBOX KTV / BANANA FUN HOTEL), fluted beige
+        //   z  30.5-52.0  two-storey green glass podium under the cartoon roof billboard
+        //   z  52.0-91.0  deep canopy bay: terracotta wall + M box | pink cartoon entrance
+        //                 with LED screen and gold porch | plaque bay | terracotta wall;
+        //                 light fascia carries coloured GOGO letters + vertical blue 新天地
+        //   z  91.0-108.0 two blue tumbler billboards over the shopfronts
+        //   z 108.0-166.0 phase 2 wing (cinema / J-hotel), simplified beige-grey block
+        const float zG=30.5f, zC=52.0f, zM=60.5f, zP=84.0f, zQ=86.5f, zE=91.0f;
+        const float tH=20.6f, pH=9.4f, cD=front-6.3f, fH=15.8f;
+        const vec3 gogBeige{.80f,.74f,.60f}, gogFin{.87f,.81f,.68f}, gogTrim{.82f,.81f,.77f},
+            gogTerra{.66f,.36f,.235f}, gogPink{.80f,.55f,.71f}, gogLilac{.56f,.38f,.60f},
+            gogGreen{.18f,.42f,.35f}, gogFascia{.80f,.80f,.77f}, gogSoffit{.235f,.24f,.25f},
+            gogBoard{.63f,.66f,.66f}, gogAdBlue{.105f,.395f,.62f}, gogAdRed{.69f,.16f,.185f},
+            gogAdGreen{.22f,.44f,.33f}, gogGold{.91f,.70f,.30f}, gogLed{.045f,.046f,.055f},
+            gogPlaque{.72f,.57f,.33f}, gogCream{.95f,.90f,.82f}, gogPinkSheep{.80f,.42f,.62f};
+        const char* gogL[4]={"G","O","G","O"};
+        const vec3 gogInk[4]={{.93f,.64f,.22f},{.95f,.74f,.30f},{.88f,.47f,.63f},{.85f,.52f,.69f}};
         vec2 su=egDir(AX);
-        auto gs=[&](float z,float y,const char* text,float h,vec3 board,vec3 ink){
-            sign(gpW(front-.16f,z),su,y,text,h,board,ink);
+        auto gq=[&](float d,float z0,float z1,float y0,float y1,vec3 col,Material mat,vec2 uv){
+            panel(gpW(d,z0),gpW(d,z1),y0,y1,col,mat,uv);
         };
-        gs(g0+53.f,14.75f,"GOGO",1.30f,egGogoCornice,{.88f,.32f,.55f});
-        gs(g0+77.f,14.15f,"GOGO 星园",.68f,egGogoCornice,{.86f,.32f,.55f});
-        gs(g0+53.f,12.55f,"GOGO 星园",.78f,{.62f,.30f,.48f},egWhite);
-        gs(g0+42.f,5.15f,"McDonald's",.56f,{.60f,.14f,.10f},egWhite);
-        gs(g0+30.f,5.55f,"manfen 满纷面包",.46f,{.12f,.32f,.62f},egWhite);
-        gs(g0+30.f,4.78f,"蛋糕 面包",.28f,{.12f,.32f,.62f},egWhite);
-        gs(137.f,11.35f,"YBOX KTV",.80f,egYellow,{.10f,.10f,.09f});
-        gs(137.f,4.40f,"BANANA FUN HOTEL",.48f,{.90f,.88f,.78f},{.82f,.63f,.18f});
-        gs(137.f,13.7f,"GOGO",.72f,{.84f,.80f,.69f},{.72f,.55f,.18f});
+        auto gwq=[&](float z,float d0,float d1,float y0,float y1,vec3 col,Material mat,vec2 uv){
+            panel(gpW(d1,z),gpW(d0,z),y0,y1,col,mat,uv);
+        };
+        auto gsDown=[&](float d0,float d1,float z0,float z1,float y,vec3 col,Material mat){
+            quad(xyz(gpW(d0,z0),y),xyz(gpW(d1,z0),y),xyz(gpW(d1,z1),y),xyz(gpW(d0,z1),y),col,mat);
+        };
+        // glyph run (same code path as sign(), without a backing board box)
+        auto gte=[&](vec2 center,vec2 u,float y,const char* text,float h,vec3 ink){
+            auto* font=ImGui::GetIO().Fonts->Fonts.back();
+            float width=font->CalcTextSizeA(h,1000,0,text).x;
+            vec2 origin=center+side(u)*.106f-u*(width*.5f);
+            const char* ptr=text;
+            while(*ptr){
+                unsigned code;
+                ptr+=ImTextCharFromUtf8(&code,ptr,nullptr);
+                auto glyph=font->FindGlyph(ImWchar(code));
+                float s=h/font->FontSize;
+                vec2 a=origin+u*(s*glyph->X0),b=origin+u*(s*glyph->X1);
+                float top=y+h-glyph->Y0*s,bottom=y+h-glyph->Y1*s;
+                vec3 n=xyz(side(u),0);
+                Vertex tl{xyz(a,top),n,ink,{glyph->U0,glyph->V0},Letter};
+                Vertex tr{xyz(b,top),n,ink,{glyph->U1,glyph->V0},Letter};
+                Vertex bl{xyz(a,bottom),n,ink,{glyph->U0,glyph->V1},Letter};
+                Vertex br{xyz(b,bottom),n,ink,{glyph->U1,glyph->V1},Letter};
+                data.insert(data.end(),{bl,br,tr,bl,tr,tl});
+                origin+=u*(glyph->AdvanceX*s);
+            }
+        };
+        // south-facing text whose glyph plane sits at local distance dp
+        auto gt=[&](float dp,float z,float y,const char* text,float h,vec3 ink){
+            gte(gpW(dp+.106f,z),su,y,text,h,ink);
+        };
+        auto fpt=[&](float d,float z,float y){return xyz(gpW(d,z),y);};
+        auto fquad=[&](float d,float z0,float y0,float z1,float y1,vec3 col,Material mat){
+            quad(fpt(d,z0,y0),fpt(d,z1,y0),fpt(d,z1,y1),fpt(d,z0,y1),col,mat);
+        };
+        auto fpoly=[&](float d,std::initializer_list<vec2> pts,vec3 col,Material mat){
+            std::vector<vec2> p(pts);
+            for(size_t i=1;i+1<p.size();++i)
+                tri(fpt(d,p[0].x,p[0].y),fpt(d,p[i].x,p[i].y),fpt(d,p[i+1].x,p[i+1].y),col,mat);
+        };
+        auto fdisc=[&](float d,float z,float y,float r,vec3 col,Material mat,int seg){
+            vec3 c=fpt(d,z,y), R=glm::normalize(vec3(su.x,0.f,su.y));
+            for(int i=0;i<seg;++i){
+                float a0=2*pi*i/seg,a1=2*pi*(i+1)/seg;
+                tri(c,c+R*(r*cosf(a0))+vec3(0,r*sinf(a0),0),
+                      c+R*(r*cosf(a1))+vec3(0,r*sinf(a1),0),col,mat);
+            }
+        };
+        // simplified painted firework on the glass (petal fan + core)
+        auto fburst=[&](float d,float z,float y,float R,vec3 colA,vec3 colB){
+            for(int i=0;i<8;++i){
+                float th=i*2*pi/8+.32f;
+                float dz=sinf(th),dy=cosf(th),pz=cosf(th),py=-sinf(th);
+                float r0=R*.16f,r1=R,w0=R*.055f,w1=R*.14f;
+                fpoly(d,{{z+dz*r0+pz*w0,y+dy*r0+py*w0},{z+dz*r1+pz*w1,y+dy*r1+py*w1},
+                         {z+dz*r1-pz*w1,y+dy*r1-py*w1},{z+dz*r0-pz*w0,y+dy*r0-py*w0}},i%2?colA:colB,Plain);
+            }
+            fdisc(d,z,y,R*.17f,colB,Plain,10);
+        };
+        // downlight on the canopy soffit (faces down)
+        auto ddisc=[&](float d,float z,float y,float r,vec3 col){
+            vec3 c=xyz(gpW(d,z),y), R=glm::normalize(vec3(su.x,0.f,su.y));
+            vec3 S=glm::normalize(glm::cross(R,vec3(0,1,0)));
+            for(int i=0;i<10;++i){
+                float a0=2*pi*i/10,a1=2*pi*(i+1)/10;
+                tri(c,c+R*(r*cosf(a0))+S*(r*sinf(a0)),c+R*(r*cosf(a1))+S*(r*sinf(a1)),col,Plain);
+            }
+        };
+        // simplified pink cartoon sheep: body blob, face, ears, eyes, optional crown
+        auto sheep=[&](float d,float z,float y,float r,bool crown){
+            fdisc(d,z,y,r,gogPinkSheep,Plain,18);
+            fdisc(d-.004f,z+r*.18f,y+r*.10f,r*.52f,gogCream,Plain,16);
+            fdisc(d-.005f,z-r*.02f,y+r*.55f,r*.20f,gogCream,Plain,10);
+            fdisc(d-.005f,z+r*.42f,y+r*.55f,r*.20f,gogCream,Plain,10);
+            fdisc(d-.006f,z+r*.06f,y+r*.10f,r*.07f,{.25f,.18f,.18f},Plain,8);
+            fdisc(d-.006f,z+r*.30f,y+r*.10f,r*.07f,{.25f,.18f,.18f},Plain,8);
+            if(crown)
+                fpoly(d-.006f,{{z-r*.30f,y+r*.80f},{z+r*.30f,y+r*.80f},{z,y+r*1.28f}},gogGold,Plain);
+        };
+
+        // -------- 1. new-wing hotel tower (z 7.0-30.5), fluted beige -----------
+        {
+            const float tc=(g0+zG)*.5f;
+            egBoxL(gp(front+16.f,tc),AX,zG-g0,32.f,-.05f,tH,gogBeige,Plaster);
+            egBoxL(gp(front+16.f,tc),AX,zG-g0+.4f,32.4f,tH,tH+.55f,gogTrim,Plain);
+            for(float z=g0+.62f;z<zG-.4f;z+=.62f)
+                egBoxL(gp(front-.16f,z),AX,.17f,.32f,5.15f,tH-.15f,gogFin,Plain);
+            gq(front-.04f,g0+.2f,zG-.2f,.15f,4.30f,{.16f,.28f,.28f},Curtain,{6,1});
+            egBoxL(gp(front-.24f,tc),AX,zG-g0-1.0f,.30f,4.36f,5.14f,{.20f,.17f,.13f},Plain);
+            gt(front-.42f,tc,4.48f,"BANANA FUN HOTEL",.58f,gogGold);
+            gt(front-.06f,tc+7.4f,3.42f,"蕉FUN酒店",.36f,gogGold);
+            // multicolour GOGO + vertical blue 新天地 near the parapet (in front of the fins)
+            for(int i=0;i<4;++i) gt(front-.36f,12.9f+i*1.52f,17.15f,gogL[i],1.60f,gogInk[i]);
+            egBoxL(gp(front-.38f,19.35f),AX,.95f,.18f,16.95f,19.55f,{.10f,.30f,.60f},Plain);
+            gt(front-.50f,19.35f,18.78f,"新",.56f,egWhite);
+            gt(front-.50f,19.35f,18.08f,"天",.56f,egWhite);
+            gt(front-.50f,19.35f,17.38f,"地",.56f,egWhite);
+            // red 红花猫 KTV poster with a cream cat-face blob, on top of the fins
+            egBoxL(gp(front-.375f,26.4f),AX,5.8f,.09f,8.0f,18.6f,gogAdRed,Plain);
+            fdisc(front-.435f,26.4f,16.0f,1.45f,gogCream,Plain,18);
+            fdisc(front-.44f,25.05f,16.85f,.52f,gogCream,Plain,12);
+            fdisc(front-.44f,27.75f,16.85f,.52f,gogCream,Plain,12);
+            fdisc(front-.445f,25.75f,16.1f,.17f,{.25f,.16f,.16f},Plain,8);
+            fdisc(front-.445f,27.05f,16.1f,.17f,{.25f,.16f,.16f},Plain,8);
+            fdisc(front-.445f,26.4f,15.5f,.22f,{.85f,.45f,.55f},Plain,10);
+            gt(front-.44f,26.4f,13.0f,"本栋4楼",.46f,gogGold);
+            gt(front-.44f,26.4f,11.9f,"红花猫KTV",.86f,egWhite);
+            gt(front-.44f,26.4f,10.65f,"广东新晋人气KTV品牌",.40f,egWhite);
+            gt(front-.44f,26.4f,9.45f,"美团·抖音 热门KTV",.40f,egWhite);
+            // two tall food banners at the east corner of the tower front, in front of the poster
+            egBoxL(gp(front-.44f,28.45f),AX,1.25f,.10f,4.5f,14.6f,{.92f,.90f,.86f},Plain);
+            gt(front-.51f,28.45f,8.1f,"79元",.60f,{.80f,.45f,.20f});
+            gt(front-.51f,28.45f,6.9f,"自助餐",.34f,{.80f,.45f,.20f});
+            egBoxL(gp(front-.44f,29.8f),AX,1.15f,.10f,4.5f,14.6f,gogAdGreen,Plain);
+            gt(front-.51f,29.8f,12.4f,"江南小炒",.28f,egWhite);
+            gt(front-.51f,29.8f,8.4f,"一期三楼",.28f,egWhite);
+            // west end wall facing Mingde Road: YBOX lettering and LED strip
+            vec2 suW=egDir({-.99026f,.13918f});
+            const vec3 gogInkGold{.74f,.57f,.30f};
+            gwq(g0-.04f,33.0f,62.4f,.15f,4.3f,{.16f,.28f,.28f},Curtain,{8,1});
+            gwq(g0-.04f,34.0f,61.4f,5.5f,7.1f,{.14f,.22f,.24f},Frost,{6,1});
+            egBoxL(gp(47.6f,g0-.10f),{1,0},24.f,.16f,7.35f,7.85f,{.12f,.12f,.13f},Plain);
+            gte(gpW(47.6f,g0-.12f),suW,7.45f,"YBOX KTV · 量贩商务酒店 · 欢迎光临",.34f,{.95f,.33f,.20f});
+            gte(gpW(47.6f,g0-.06f),suW,15.4f,"YBOX KTV",1.95f,gogInkGold);
+            gte(gpW(47.6f,g0-.06f),suW,12.7f,"量贩商务酒店",1.75f,gogInkGold);
+            gte(gpW(47.6f,g0-.06f),suW,11.05f,"18813758222",.66f,gogInkGold);
+            gte(gpW(47.6f,g0-.06f),suW,10.25f,"18913758288",.66f,gogInkGold);
+        }
+
+        // -------- 2. green glass podium + cartoon roof billboard (z 30.5-52.0) --
+        {
+            const float pc=(zG+zC)*.5f, pl=zC-zG;
+            egBoxL(gp(front+16.f,pc),AX,pl,32.f,-.05f,pH,{.72f,.71f,.67f},Plain);
+            egBoxL(gp(front+16.f,pc),AX,pl+.4f,32.4f,pH,pH+.35f,gogTrim,Plain);
+            // ground shopfront under the dark fascia, green curtain wall above
+            gq(front-.05f,zG+.25f,zC-.25f,.15f,3.15f,{.16f,.28f,.28f},Curtain,{8,1});
+            egBoxL(gp(front-.10f,pc),AX,pl-.6f,.26f,3.12f,4.32f,{.125f,.12f,.12f},Plain);
+            gq(front-.05f,zG+.3f,zC-.3f,4.32f,9.05f,gogGreen,GreenPane,{10,2});
+            // tenant signs on the dark fascia
+            egBoxL(gp(front-.27f,38.8f),AX,5.6f,.28f,3.42f,4.42f,{.075f,.27f,.58f},Plain);
+            gt(front-.43f,38.8f,3.72f,"manfen 满纷面包",.50f,egWhite);
+            egBoxL(gp(front-.27f,42.6f),AX,1.75f,.28f,3.42f,4.10f,{.68f,.16f,.14f},Plain);
+            gt(front-.43f,42.6f,3.58f,"蛋糕 面包",.27f,egWhite);
+            gt(front-.16f,47.8f,3.55f,"McDonald's",.56f,{.97f,.87f,.39f});
+            // painted firework decals on the upper glass
+            fburst(front-.11f,35.0f,6.25f,1.75f,{.95f,.94f,.88f},{.86f,.62f,.72f});
+            fburst(front-.11f,41.3f,6.25f,1.75f,{.95f,.94f,.88f},{.55f,.78f,.76f});
+            fburst(front-.11f,47.7f,6.25f,1.75f,{.95f,.94f,.88f},{.86f,.62f,.72f});
+            // cartoon roof billboard, 21 m wide and 7.4 m deep, wrapping the west corner
+            egBoxL(gp(front+3.25f,pc),AX,pl-.5f,7.4f,9.45f,15.6f,gogBoard,Plain);
+            {
+                const float bd=front-.465f;
+                gt(bd,44.6f,12.9f,"2027",1.05f,{.97f,.97f,.95f});
+                gt(bd,44.4f,10.8f,"咩都OK",1.45f,{.97f,.97f,.95f});
+                gt(bd,44.6f,9.85f,"GOGO",.38f,{.88f,.42f,.58f});
+                sheep(bd,37.2f,11.4f,1.75f,true);
+                sheep(bd,42.1f,14.3f,1.05f,false);
+                sheep(bd,49.6f,11.6f,1.20f,false);
+                fdisc(bd,41.0f,12.5f,.20f,{.94f,.75f,.30f},Plain,10);
+                fdisc(bd,47.0f,13.4f,.20f,{.94f,.75f,.30f},Plain,10);
+                // west face of the billboard (read from the gate corner)
+                vec2 suW2=egDir({-.99026f,.13918f});
+                auto gtW=[&](float d,float y,const char* text,float h,vec3 ink){
+                    gte(gpW(d,zG+.25f+.125f),suW2,y,text,h,ink);
+                };
+                gtW(front+2.2f,13.55f,"M",.95f,{.98f,.73f,.15f});
+                for(int i=0;i<4;++i) gtW(front+4.5f-i*1.15f,12.0f,gogL[i],1.15f,gogInk[i]);
+                gtW(front+2.9f,10.55f,"咩都OK",.82f,{.97f,.97f,.95f});
+                // simplified sheep on the west face (seen from the gate corner)
+                auto wdisc=[&](float d,float y,float r,vec3 col){
+                    vec3 c=xyz(gpW(d,zG+.23f),y), R=glm::normalize(vec3(suW2.x,0.f,suW2.y));
+                    for(int i=0;i<14;++i){
+                        float a0=2*pi*i/14,a1=2*pi*(i+1)/14;
+                        tri(c,c+R*(r*cosf(a0))+vec3(0,r*sinf(a0),0),
+                              c+R*(r*cosf(a1))+vec3(0,r*sinf(a1),0),col,Plain);
+                    }
+                };
+                wdisc(front+5.2f,13.9f,1.05f,gogPinkSheep);
+                wdisc(front+4.82f,14.06f,.56f,gogCream);
+                wdisc(front+5.05f,14.5f,.22f,gogCream);
+                wdisc(front+5.75f,14.42f,.22f,gogCream);
+                wdisc(front+4.95f,14.1f,.075f,{.25f,.18f,.18f});
+                wdisc(front+5.32f,14.1f,.075f,{.25f,.18f,.18f});
+            }
+        }
+
+        // -------- 3. deep canopy bay: terracotta / pink entrance / plaque ------
+        {
+            const float cc=(zC+zE)*.5f, cl=zE-zC;
+            egBoxL(gp(front+16.f,cc),AX,cl,32.f,-.05f,10.3f,{.70f,.70f,.68f},Plain);
+            auto wall=[&](float z0,float z1,float y0,vec3 col,Material mat){
+                egBoxL(gp(front-.08f,(z0+z1)*.5f),AX,z1-z0+.02f,.24f,y0,8.8f,col,mat);
+            };
+            wall(zC,zM,3.0f,gogTerra,StripTile);          // above the McDonald's shopfront
+            wall(zM,zP,-.02f,gogPink,Plain);
+            wall(zP,zQ,-.02f,{.74f,.72f,.67f},Plaster);
+            wall(zQ,zE,-.02f,gogTerra,StripTile);
+            // McDonald's ground floor glazing, name and M light box
+            gq(front-.215f,zC+.2f,zM-.15f,.12f,3.02f,{.14f,.22f,.22f},Curtain,{4,1});
+            gt(front-.24f,56.3f,3.35f,"McDonald's",.42f,{.97f,.87f,.39f});
+            egBoxL(gp(front-.34f,56.3f),AX,1.75f,.18f,5.55f,7.30f,{.035f,.035f,.04f},Plain);
+            gt(front-.45f,56.3f,5.86f,"M",1.12f,{.98f,.73f,.15f});
+            // pink cartoon entrance wall: sheep, stars, clouds
+            const float wd=front-.215f;
+            sheep(wd,63.3f,1.9f,1.35f,false);
+            sheep(wd,79.6f,2.35f,1.5f,true);
+            sheep(wd,63.0f,6.55f,.80f,false);
+            sheep(wd,81.2f,6.55f,.80f,false);
+            fdisc(wd,61.5f,4.3f,.62f,gogLilac,Plain,14);
+            fdisc(wd,66.0f,3.15f,.44f,gogLilac,Plain,12);
+            fdisc(wd,78.2f,4.55f,.52f,gogLilac,Plain,12);
+            fdisc(wd,65.0f,3.1f,.20f,{.94f,.75f,.30f},Plain,8);
+            fdisc(wd,77.9f,5.3f,.20f,{.94f,.75f,.30f},Plain,8);
+            fdisc(wd,66.4f,7.0f,.18f,{.94f,.75f,.30f},Plain,8);
+            // gold-framed LED screen above the porch, cloud title painted on the pink wall
+            egBoxL(gp(front-.22f,71.5f),AX,9.9f,.10f,4.15f,6.60f,{.62f,.50f,.30f},Plain);
+            egBoxL(gp(front-.30f,71.5f),AX,9.4f,.08f,4.30f,6.45f,gogLed,Plain);
+            fquad(front-.345f,67.6f,4.48f,75.4f,4.62f,{.12f,.20f,.30f},Plain);
+            gt(front-.35f,71.5f,4.86f,"GOGO 星园",.62f,{.95f,.88f,.70f});
+            gt(front-.35f,71.5f,5.62f,"第十三届星座系一咩",.34f,{.90f,.78f,.86f});
+            gt(front-.25f,71.5f,7.02f,"GOGO 星园",.40f,{.10f,.30f,.33f});
+            gt(front-.25f,71.5f,6.62f,"第十三届星座系一咩",.25f,{.10f,.30f,.33f});
+            // gold porch and entrance doors under the screen
+            gq(wd,68.4f,74.6f,.08f,2.70f,{.10f,.14f,.14f},Frost,{3,1});
+            for(float zz:{69.2f,71.5f,73.8f}) egBoxL(gp(front-.25f,zz),AX,.14f,.14f,.08f,2.95f,{.76f,.62f,.36f},Plain);
+            egBoxL(gp(front-.60f,71.5f),AX,7.0f,1.0f,2.95f,3.22f,{.76f,.62f,.36f},Plain);
+            egBoxL(gp(front-.13f,71.5f),AX,4.8f,.18f,3.22f,4.05f,{.87f,.74f,.46f},Plain);
+            gt(front-.24f,71.5f,3.40f,"GOGO",.54f,{.42f,.30f,.12f});
+            // gold plaque on the grey bay
+            egBoxL(gp(front-.255f,85.25f),AX,1.85f,.12f,5.35f,6.85f,gogPlaque,Plain);
+            gt(front-.32f,85.25f,5.95f,"星园",.36f,{.30f,.22f,.10f});
+            gt(front-.32f,85.25f,5.50f,"GOGO",.30f,{.30f,.22f,.10f});
+            // deep canopy: slab, dark soffit with downlights, light fascia
+            egBoxL(gp((cD+front)*.5f,cc),AX,cl,front-cD,7.80f,8.40f,gogFascia,Plain);
+            gsDown(cD+.02f,front-.02f,zC+.05f,zE-.05f,7.795f,gogSoffit,Plain);
+            for(float z=zC+3.2f;z<zE-1.0f;z+=4.4f)
+                for(float d=cD+1.7f;d<front-1.2f;d+=3.7f)
+                    ddisc(d,z,7.79f,.11f,{.99f,.95f,.82f});
+            egBoxL(gp(cD+.16f,cc),AX,cl,.32f,8.40f,10.55f,gogFascia,Plain);
+            // big beige square columns at the canopy edge (clear of the parked cars)
+            for(float zc:{53.6f,85.6f})
+                egBoxL(gp(front-5.7f,zc),AX,1.4f,1.4f,0.f,7.80f,{.82f,.76f,.63f},Plain);
+            // multicolour GOGO letters + vertical blue 新天地 on the fascia
+            for(int i=0;i<4;++i) gt(cD-.02f,68.2f+i*1.95f,8.95f,gogL[i],1.90f,gogInk[i]);
+            egBoxL(gp(cD+.02f,75.6f),AX,.95f,.22f,8.75f,10.95f,{.10f,.30f,.60f},Plain);
+            gt(cD-.10f,75.6f,10.48f,"新",.60f,egWhite);
+            gt(cD-.10f,75.6f,9.82f,"天",.60f,egWhite);
+            gt(cD-.10f,75.6f,9.15f,"地",.60f,egWhite);
+        }
+
+        // -------- 4. blue tumbler billboards over the shopfronts (z 91-108) -----
+        {
+            const float ec=(zE+g1)*.5f, el=g1-zE;
+            egBoxL(gp(front+16.f,ec),AX,el,32.f,-.05f,fH,gogBeige,Plaster);
+            egBoxL(gp(front+16.f,ec),AX,el+.4f,32.4f,fH,fH+1.05f,gogTrim,Plain);
+            gq(front-.05f,zE+.2f,g1-.2f,.15f,4.25f,{.17f,.29f,.28f},Curtain,{7,1});
+            egBoxL(gp(front-.26f,101.8f),AX,2.3f,.24f,3.10f,3.95f,{.10f,.42f,.36f},Plain);
+            gt(front-.39f,101.8f,3.25f,"邻里",.55f,egWhite);
+            const float bd=front-.40f;
+            for(int k=0;k<2;++k){
+                float z0=k? 99.5f: 91.5f, z1=k? 106.8f: 99.0f, zc=(z0+z1)*.5f;
+                egBoxL(gp(front-.22f,zc),AX,z1-z0,.30f,4.85f,15.85f,gogAdBlue,Plain);
+                fdisc(bd,zc-1.3f,6.7f,1.45f,{.92f,.93f,.90f},Plain,16);
+                fquad(bd,zc+.1f,6.4f,zc+1.7f,12.0f,{.88f,.90f,.93f},Plain);
+                fquad(bd,zc+.3f,11.45f,zc+1.5f,12.0f,{.17f,.31f,.55f},Plain);
+                gt(bd,zc,13.65f,"哈尔斯",.95f,egWhite);
+                gt(bd,zc,10.45f,"75折",1.30f,{.97f,.86f,.35f});
+            }
+        }
+
+        // -------- 5. phase 2 wing: cinema / J-hotel, simplified (z 108-166) -----
+        {
+            const float wc=(g1+166.f)*.5f, wl=58.f;
+            egBoxL(gp(front+19.f,wc),AX,wl,38.f,-.05f,18.6f,{.84f,.80f,.71f},Plaster);
+            egBoxL(gp(front+19.f,wc),AX,wl+2.f,40.f,18.6f,19.55f,gogTrim,Plain);
+            gq(front-.015f,g1+.5f,165.5f,.2f,4.25f,{.18f,.29f,.28f},Curtain,{12,1});
+            for(int f=0;f<3;++f){
+                float y0=5.7f+f*4.1f;
+                gq(front-.015f,g1+1.2f,164.8f,y0,y0+2.0f,{.18f,.26f,.28f},Frost,{14,1});
+            }
+            egBoxL(gp(front-.15f,121.f),AX,7.6f,.24f,8.5f,9.95f,{.68f,.13f,.16f},Plain);
+            gt(front-.28f,121.f,8.68f,"金逸影城",.72f,egWhite);
+            egBoxL(gp(front-.15f,138.f),AX,5.0f,.24f,8.8f,9.95f,{.13f,.22f,.40f},Plain);
+            gt(front-.28f,138.f,8.92f,"J-hotel",.64f,egWhite);
+            // roof-top car-park railing along the parapet
+            for(float z=g1+2.4f;z<165.4f;z+=3.4f)
+                egBoxL(gp(front+.5f,z),AX,.10f,.10f,19.55f,20.9f,{.55f,.55f,.52f},Steel);
+            egBoxL(gp(front+.5f,wc),AX,wl-2.4f,.08f,20.75f,20.93f,{.55f,.55f,.52f},Steel);
+        }
+        // -------- 5b. full-depth GOGO massing (round 5) ---------------------------
+        // OSM footprints: phase 1 is 73 m deep (d 31.6..104.6), phase 2 59 m deep
+        // (d 31.6..90.6), joined by an 8 m glazed "West Street" hall at z 104..112.
+        // The grass and scrub behind the former 32/38 m stubs is built over: two
+        // glazed courtyard atria, an indoor street under a glass vault, rooftop
+        // car parking with plant rooms and parapets, and continued beige-tile /
+        // glass-shopfront elevations on every outer face.
+        {
+            const float dP1=front+73.f;   // 104.6 phase-1 rear wall
+            const float dP2=front+59.f;   // 90.6  phase-2 rear wall
+            const float h1=20.6f, h2=18.6f, r2=h2+.95f; // r2 = top of the phase-2 roof cap
+            const vec3 roofCol{.315f,.325f,.335f}, deckCol{.23f,.24f,.25f},
+                frameCol{.20f,.21f,.22f}, steelCol{.36f,.38f,.39f},
+                glassCol{.58f,.73f,.77f}, shopCol{.16f,.25f,.26f};
+            auto gb=[&](float d0,float d1,float z0,float z1,float y0,float y1,
+                        vec3 col,Material mat=Plain){
+                egBoxL(gp((d0+d1)*.5f,(z0+z1)*.5f),AX,z1-z0,d1-d0,y0,y1,col,mat);
+            };
+            // north-facing panel (constant d) facing +d
+            auto gqN=[&](float d,float z0,float z1,float y0,float y1,vec3 col,
+                         Material mat,vec2 uv){
+                panel(gpW(d,z1),gpW(d,z0),y0,y1,col,mat,uv);
+            };
+            auto gzE=[&](float z,float d0,float d1,float y0,float y1,vec3 col,
+                         Material mat,vec2 uv){
+                panel(gpW(d0,z),gpW(d1,z),y0,y1,col,mat,uv);
+            };
+            auto gzW=[&](float z,float d0,float d1,float y0,float y1,vec3 col,
+                         Material mat,vec2 uv){
+                panel(gpW(d1,z),gpW(d0,z),y0,y1,col,mat,uv);
+            };
+            // continuing elevations: glass shopfront + 3 ribbon-window storeys
+            auto wallZ=[&](float d,bool north,float z0,float z1){
+                vec2 uvS={std::max(1.f,roundf((z1-z0)/3.2f)),1.f};
+                vec2 uvW={std::max(1.f,roundf((z1-z0)/2.4f)),1.f};
+                if(north) gqN(d,z0,z1,.25f,4.35f,shopCol,Curtain,uvS);
+                else gq(d,z0,z1,.25f,4.35f,shopCol,Curtain,uvS);
+                for(int fi=0;fi<3;++fi){
+                    float y0=6.0f+fi*4.7f, yb=4.55f+fi*4.7f;
+                    if(north) gqN(d,z0,z1,y0,y0+3.0f,{.17f,.26f,.27f},Frost,uvW);
+                    else gq(d,z0,z1,y0,y0+3.0f,{.17f,.26f,.27f},Frost,uvW);
+                    if(north) gqN(d,z0,z1,yb,yb+.36f,gogFin,Plain,{1,1});
+                    else gq(d,z0,z1,yb,yb+.36f,gogFin,Plain,{1,1});
+                }
+            };
+            auto wallX=[&](float z,bool east,float d0,float d1){
+                vec2 uvS={std::max(1.f,roundf((d1-d0)/3.2f)),1.f};
+                vec2 uvW={std::max(1.f,roundf((d1-d0)/2.4f)),1.f};
+                if(east) gzE(z,d0,d1,.25f,4.35f,shopCol,Curtain,uvS);
+                else gzW(z,d0,d1,.25f,4.35f,shopCol,Curtain,uvS);
+                for(int fi=0;fi<3;++fi){
+                    float y0=6.0f+fi*4.7f, yb=4.55f+fi*4.7f;
+                    if(east) gzE(z,d0,d1,y0,y0+3.0f,{.17f,.26f,.27f},Frost,uvW);
+                    else gzW(z,d0,d1,y0,y0+3.0f,{.17f,.26f,.27f},Frost,uvW);
+                    if(east) gzE(z,d0,d1,yb,yb+.36f,gogFin,Plain,{1,1});
+                    else gzW(z,d0,d1,yb,yb+.36f,gogFin,Plain,{1,1});
+                }
+            };
+            // gabled glass skylight, ridge parallel to the fence (z axis)
+            auto skylight=[&](float d0,float d1,float z0,float z1,float eave,float ridge){
+                const float dm=(d0+d1)*.5f, zc=(z0+z1)*.5f;
+                egUpQuad(xyz(gpW(d0,z0),eave),xyz(gpW(d0,z1),eave),
+                         xyz(gpW(dm,z1),ridge),xyz(gpW(dm,z0),ridge),glassCol,Atrium);
+                egUpQuad(xyz(gpW(d1,z1),eave),xyz(gpW(d1,z0),eave),
+                         xyz(gpW(dm,z0),ridge),xyz(gpW(dm,z1),ridge),glassCol,Atrium);
+                for(float z:{z0,z1})
+                    tri(xyz(gpW(d0,z),eave),xyz(gpW(d1,z),eave),xyz(gpW(dm,z),ridge),glassCol,Atrium);
+                for(float d:{d0,d1})
+                    box(gpW(d,zc),egDir({0,1}),z1-z0,.14f,eave-.14f,eave+.04f,steelCol,Steel);
+                box(gpW(dm,zc),egDir({0,1}),z1-z0,.18f,ridge-.16f,ridge+.04f,steelCol,Steel);
+                int nr=std::max(2,int((z1-z0)/4.4f));
+                for(int i=0;i<=nr;++i){
+                    float z=glm::mix(z0,z1,float(i)/nr);
+                    tube(xyz(gpW(d0,z),eave),xyz(gpW(dm,z),ridge),.055f,steelCol);
+                    tube(xyz(gpW(d1,z),eave),xyz(gpW(dm,z),ridge),.055f,steelCol);
+                }
+            };
+            auto carBox=[&](float d,float zc,float y,vec3 paint){
+                vec2 q=gp(d,zc), ax=egDir({0.99026f,-0.13918f});
+                egBoxL(q,ax,4.35f,1.78f,y,y+.58f,paint,Plain);
+                egBoxL(q,ax,2.60f,1.60f,y+.58f,y+1.06f,{.16f,.18f,.21f},Plain);
+                egBoxL(q,ax,2.30f,1.50f,y+1.06f,y+1.12f,paint,Plain);
+            };
+
+            // --- phase 1 rear body (z 7..108, d 63.6..104.6, 4 levels) ---
+            // courtyard atria A (z 22..48) and B (z 66..90) at d 67..91;
+            // indoor street z 12..100 at d 91..99 under a glass vault.
+            const float cA0=22.f, cA1=48.f, cB0=66.f, cB1=90.f, cd0=67.f, cd1=91.f;
+            const float sZ0=12.f, sZ1=100.f;
+            const float solids1[7][4]={
+                {63.6f,67.f,7.f,108.f},{cd0,cd1,7.f,cA0},{cd0,cd1,cA1,cB0},
+                {cd0,cd1,cB1,108.f},{91.f,dP1,7.f,sZ0},{91.f,dP1,sZ1,108.f},
+                {99.f,dP1,sZ0,sZ1}};
+            for(const auto& r:solids1){
+                gb(r[0],r[1],r[2],r[3],-.05f,h1,gogBeige,Plaster);
+                gb(r[0],r[1],r[2],r[3],h1,h1+.22f,roofCol,Asphalt);
+            }
+            // roof parapets: outer perimeter plus the courtyard and street kerbs
+            auto parapet=[&](float d0,float d1,float z0,float z1,float y0,float y1){
+                gb(d0,d1,z0,z1,y0,y1,gogTrim,Plain);
+            };
+            parapet(dP1-.32f,dP1,7.f,108.f,h1+.22f,h1+1.15f);
+            parapet(63.6f,dP1,7.f,7.32f,h1+.22f,h1+1.15f);
+            parapet(63.6f,dP1,107.68f,108.f,h1+.22f,h1+1.15f);
+            parapet(63.6f,63.92f,7.f,108.f,h1+.22f,h1+1.15f);
+            parapet(cd0,cd0+.32f,cA0,cA1,h1+.22f,h1+1.0f);
+            parapet(cd0,cd1,cA0,cA0+.32f,h1+.22f,h1+1.0f);
+            parapet(cd0,cd1,cA1-.32f,cA1,h1+.22f,h1+1.0f);
+            parapet(cd0,cd0+.32f,cB0,cB1,h1+.22f,h1+1.0f);
+            parapet(cd0,cd1,cB0,cB0+.32f,h1+.22f,h1+1.0f);
+            parapet(cd0,cd1,cB1-.32f,cB1,h1+.22f,h1+1.0f);
+            parapet(90.68f,91.f,sZ0,sZ1,h1+.22f,h1+.78f);
+            parapet(99.f,99.32f,sZ0,sZ1,h1+.22f,h1+.78f);
+            // courtyard skylights and the long indoor-street glass vault
+            skylight(cd0,cd1,cA0,cA1,h1+.98f,h1+2.65f);
+            skylight(cd0,cd1,cB0,cB1,h1+.98f,h1+2.65f);
+            skylight(91.f,99.f,sZ0,sZ1,h1+.78f,h1+2.55f);
+            // courtyard / street-facing stacked shopfront elevations
+            wallZ(cd0+.05f,true,cA0+.2f,cA1-.2f);
+            wallX(cA0+.05f,true,cd0+.2f,cd1-.2f);
+            wallX(cA1-.05f,false,cd0+.2f,cd1-.2f);
+            wallZ(cd0+.05f,true,cB0+.2f,cB1-.2f);
+            wallX(cB0+.05f,true,cd0+.2f,cd1-.2f);
+            wallX(cB1-.05f,false,cd0+.2f,cd1-.2f);
+            wallZ(99.f-.05f,false,sZ0+.2f,sZ1-.2f);
+            wallX(sZ0+.05f,true,91.1f,98.9f);
+            wallX(sZ1-.05f,false,91.1f,98.9f);
+            wallZ(91.f+.05f,true,sZ0+.2f,cA0-.2f);
+            wallZ(91.f+.05f,true,cA1+.2f,cB0-.2f);
+            wallZ(91.f+.05f,true,cB1+.2f,sZ1-.2f);
+            // outer elevations of phase 1 (north, west and the exposed east return)
+            wallZ(dP1+.05f,true,7.2f,107.8f);
+            wallX(7.f-.05f,false,63.8f,dP1-.2f);
+            wallX(108.f+.05f,true,dP2+.1f,dP1-.2f);
+            // phase-1 roof: a small parking row behind the atria, plus plant boxes
+            {
+                const float y=h1+.225f;
+                for(int i=0;i<=6;++i){
+                    float z=50.f+i*2.5f;
+                    egFlatPoly({gp(68.5f,z-.06f),gp(73.5f,z-.06f),gp(73.5f,z+.06f),gp(68.5f,z+.06f)},
+                               y,egWhite,Paving);
+                }
+                carBox(71.f,51.25f,y,{.70f,.72f,.74f});
+                carBox(71.f,58.75f,y,{.17f,.21f,.34f});
+                gb(78.f,86.f,50.f,56.f,h1+.22f,h1+2.5f,gogTrim,Plaster);
+                gb(78.3f,85.7f,56.05f,56.3f,h1+.95f,h1+2.25f,frameCol,Steel);
+                gb(70.f,78.f,93.f,99.f,h1+.22f,h1+2.7f,gogTrim,Plaster);
+                gb(70.3f,77.7f,99.05f,99.3f,h1+1.0f,h1+2.4f,frameCol,Steel);
+                gb(80.f,89.f,102.f,106.5f,h1+.22f,h1+2.1f,{.66f,.66f,.64f},Plaster);
+            }
+            // tower-roof plant boxes (visible above the hotel frontage)
+            gb(40.f,46.f,10.f,17.f,21.15f,23.0f,{.70f,.69f,.65f},Plaster);
+            gb(48.f,54.f,19.f,25.f,21.15f,22.4f,{.66f,.66f,.64f},Plaster);
+
+            // --- phase 2 rear body (z 108..166, d 69.6..90.6) + roof car park ---
+            gb(69.6f,dP2,108.f,166.f,-.05f,r2,gogBeige,Plaster);
+            // asphalt roof deck across the whole phase-2 roof
+            gb(33.2f,89.8f,109.4f,164.6f,r2,r2+.22f,deckCol,Asphalt);
+            // perimeter parapet
+            parapet(31.6f,31.94f,108.f,166.f,r2+.22f,r2+1.28f);
+            parapet(90.26f,dP2,108.f,166.f,r2+.22f,r2+1.28f);
+            parapet(31.6f,dP2,165.66f,166.f,r2+.22f,r2+1.28f);
+            parapet(69.6f,dP2,108.f,108.34f,r2+.22f,r2+1.28f);
+            // rooftop parking rows (perpendicular bays off a wide deck aisle)
+            {
+                const float y=r2+.24f;
+                const float rows[5][2]={{37.f,42.f},{48.f,53.f},{59.f,64.f},{75.f,80.f},{84.f,89.f}};
+                for(const auto& r:rows)
+                    for(int i=0;i<=13;++i){
+                        float z=112.4f+i*2.55f;
+                        egFlatPoly({gp(r[0],z-.06f),gp(r[1],z-.06f),gp(r[1],z+.06f),gp(r[0],z+.06f)},
+                                   y,egWhite,Paving);
+                    }
+                carBox(39.5f,114.95f,y,{.72f,.74f,.76f});
+                carBox(39.5f,125.15f,y,{.17f,.20f,.33f});
+                carBox(39.5f,135.35f,y,{.80f,.81f,.80f});
+                carBox(50.5f,117.50f,y,{.15f,.15f,.16f});
+                carBox(50.5f,132.80f,y,{.56f,.14f,.13f});
+                carBox(61.5f,112.40f,y,{.63f,.65f,.67f});
+                carBox(61.5f,127.70f,y,{.13f,.14f,.15f});
+                carBox(61.5f,140.45f,y,{.74f,.70f,.60f});
+                carBox(77.5f,120.05f,y,{.44f,.46f,.48f});
+                carBox(77.5f,137.90f,y,{.84f,.85f,.84f});
+                carBox(86.5f,122.60f,y,{.22f,.23f,.25f});
+                carBox(86.5f,143.00f,y,{.52f,.12f,.11f});
+            }
+            // rooftop plant rooms on the north half of phase 2
+            auto roofPlant=[&](float d0,float d1,float z0,float z1,float top){
+                gb(d0,d1,z0,z1,r2+.2f,top,gogTrim,Plaster);
+                gb(d0-.15f,d1+.15f,z0-.15f,z1+.15f,top,top+.28f,{.62f,.62f,.60f},Plain);
+                for(int k=0;k<3;++k){
+                    float y=top-2.7f+k*.62f;
+                    gq(d0-.03f,z0+.3f,z1-.3f,y,y+.34f,frameCol,Steel,
+                       {std::max(1.f,roundf((z1-z0)/1.6f)),1.f});
+                }
+            };
+            roofPlant(40.f,50.f,149.f,161.f,r2+4.0f);
+            roofPlant(70.f,86.f,149.f,161.f,r2+3.4f);
+            // outer elevations of phase 2 (north and east)
+            wallZ(dP2+.05f,true,108.2f,165.8f);
+            wallX(166.f+.05f,true,31.8f,dP2-.2f);
+
+            // --- 8 m glazed "West Street" hall linking the two phases (z 104..112) ---
+            {
+                const float cz0=104.f, cz1=112.f, cd=63.6f, cdn=dP1-.3f;
+                const float eave=18.4f, ridge=22.2f, czm=(cz0+cz1)*.5f;
+                // glazed north gable wall and the exposed east flank above phase 2
+                gqN(cdn,cz0,cz1,0.f,eave,glassCol,Curtain,{4,6});
+                gzE(cz1,90.6f,cdn,0.f,eave,glassCol,Curtain,{4,6});
+                // two glass roof slopes rising to a ridge along d
+                egUpQuad(xyz(gpW(cd,cz0),eave),xyz(gpW(cdn,cz0),eave),
+                         xyz(gpW(cdn,czm),ridge),xyz(gpW(cd,czm),ridge),glassCol,Atrium);
+                egUpQuad(xyz(gpW(cdn,cz1),eave),xyz(gpW(cd,cz1),eave),
+                         xyz(gpW(cd,czm),ridge),xyz(gpW(cdn,czm),ridge),glassCol,Atrium);
+                // glass gable triangles at south and north ends
+                for(float d:{cd,cdn}){
+                    tri(xyz(gpW(d,cz0),eave),xyz(gpW(d,cz1),eave),xyz(gpW(d,czm),ridge),glassCol,Atrium);
+                }
+                // steel portal ribs and purlins
+                int nr=std::max(2,int((cdn-cd)/4.f));
+                for(int i=0;i<=nr;++i){
+                    float d=glm::mix(cd,cdn,float(i)/nr);
+                    tube(xyz(gpW(d,cz0),eave),xyz(gpW(d,czm),ridge),.075f,steelCol);
+                    tube(xyz(gpW(d,cz1),eave),xyz(gpW(d,czm),ridge),.075f,steelCol);
+                    tube(xyz(gpW(d,cz0),0.f),xyz(gpW(d,cz0),eave),.075f,steelCol);
+                }
+                for(float t:{.34f,.68f}){
+                    float dz0=glm::mix(cz0,czm,t), dz1=glm::mix(cz1,czm,t);
+                    float y=glm::mix(eave,ridge,t);
+                    tube(xyz(gpW(cd,dz0),y),xyz(gpW(cdn,dz0),y),.05f,steelCol);
+                    tube(xyz(gpW(cd,dz1),y),xyz(gpW(cdn,dz1),y),.05f,steelCol);
+                }
+            }
+        }
+
         // small red-orange kiosk beside the parking driveway, palms along the far pavement
         egBoxL(gp(16.95f,83.5f),AX,2.6f,1.9f,0.f,2.35f,{.72f,.30f,.18f},Plaster);
         egBoxL(gp(16.95f,83.5f),AX,2.9f,2.2f,2.35f,2.55f,{.86f,.84f,.78f},Plaster);

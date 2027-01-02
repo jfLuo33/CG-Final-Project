@@ -1,8 +1,8 @@
 Intel(R) UHD Graphics | 3.3.0 - Build 32.0.101.5972
-32 numbered buildings, 845 trees in residential area
+32 numbered buildings, 843 trees in residential area
 496 pairwise plan footprint clearances PASS
-7158020 stored triangles, finite vertex attributes and material IDs PASS
-14439340 indexed vertices, 778984560 bytes (VBO + EBO), original vertex stream 1030754880 bytes
+7162682 stored triangles, finite vertex attributes and material IDs PASS
+14449433 indexed vertices, 779524968 bytes (VBO + EBO), original vertex stream 1031426208 bytes
 Clock wrap, pause, east/noon/west PASS, 295 lights
 Camera: arrows, elevation, boost, diagonal, look, wall traversal, map and tour takeover PASS
 Click vs drag, left/right tracking, UI exclusion, persistent look, map release, level walk PASS
@@ -14,9 +14,9 @@ M11 approach, upper stair ascent and descent PASS
 Z11 east stair, north return stair, 2F and 3F arrivals, hall and descent PASS
 31 courtyard, gallery and dining floor heights PASS
 Five through routes in both directions, floor height every 6.25 cm PASS
-62 architecture cameras and 42 dining hall centre picks PASS
-East Gate 0.80 m terrace, 3.2 m north apron (1:4), 22 m inner ramp, corner wrap and tree clearance PASS
-62 architecture cameras including East Gate ramp, front, north fence, east road, Mingde fence and GOGO car park PASS
+64 architecture cameras and 42 dining hall centre picks PASS
+East Gate 0.80 m east-facing terrace, 22 m inner ramp, 3.2 m outer apron (1:4), full-depth GOGO massing and tree clearance PASS
+64 architecture cameras including East Gate front, inner ramp, north fence, east road, Mingde fence, GOGO car park and full GOGO aerial PASS
 258612 pixels differ by more than 10 red levels
 10 photo-reference viewpoints PASS
 18 roads, 30 rectangular footprints, both hall outlines and exit tree clearance PASS

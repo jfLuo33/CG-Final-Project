@@ -255,6 +255,7 @@ void initHud(bool exporting) {
     chars.AddText("补拍对照上一处示意门户楼梯校医院诊部明德园号停车充电区禁止吸烟按文字推测");
     chars.AddText("六悦摄影中大店照相冲印明镜广州大学城分店验光配镜巴黎欧莱雅专业美发满忆糖水发屋烫染造型瑞幸咖啡鸿星健身上药控股广东大药房替中国邮政温馨提示折");
     chars.AddText("全家FamilyMart幸运咖现磨咖啡天福Tianfu南航空厨台铃6元修车铺");
+    chars.AddText("蕉FUN酒店新天地本栋4楼红花猫KTV广东新晋人气品牌美团抖音热门自助餐江南小炒一期三楼量贩商务欢迎光临咩都星园第十三届星座系邻里哈尔斯金逸影城满纷面包蛋糕");
     chars.BuildRanges(&ranges);
     const char* regular="C:/Windows/Fonts/msyh.ttc";
     const char* heavy="C:/Windows/Fonts/msyhbd.ttc";

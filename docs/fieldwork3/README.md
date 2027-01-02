@@ -53,9 +53,11 @@ python tools/atelier/inspect_west.py dcc --obj halls/Z11_near.obj --out west-che
 | [东门 · 进校坡道](approach.jpg) | d097 | 26.5 | 从三饭北门出来，右侧校门、左侧施工围挡。2027-01-01 按东门实拍测绘重建，见 [docs/atelier/eastgate-approach.jpg](../atelier/eastgate-approach.jpg)。 |
 | [东门 · 门区正面](threshold.jpg) | d097 | 37.8 | 绿棚、门岗和施工围挡。位置与边界已由 2027-01-01 实拍确定，见 [docs/atelier/eastgate-threshold.jpg](../atelier/eastgate-threshold.jpg)。 |
 
-东门片区另增三处边界机位：[北面围栏与商圈](../atelier/eastgate-north.jpg)、[东边马路断面](../atelier/eastgate-east.jpg)、[明德东侧围栏与马路](../atelier/eastgate-mingde.jpg)。第二轮按实拍将围栏贴回宿舍外墙，三条道路移到围栏外；第三轮把东门改到北侧围栏最西端拐角、朝北正对外侧人行道、车行道和 GOGO 商圈，北侧道路与 GOGO 随围栏平行偏转，门内保留 0.80 米台地、红砖内坡与门外 3.2 米短坡；GOGO 主楼西端退至明德路路口以东（对照 170009 转角视角），明德东侧车行道与远侧人行道保持贯通。
+东门片区另增三处边界机位：[北面围栏与商圈](../atelier/eastgate-north.jpg)、[东边马路断面](../atelier/eastgate-east.jpg)、[明德东侧围栏与马路](../atelier/eastgate-mingde.jpg)。第二轮按实拍将围栏贴回宿舍外墙，三条道路移到围栏外；第三轮把东门改到北侧围栏最西端拐角、朝北正对外侧人行道、车行道和 GOGO 商圈，北侧道路与 GOGO 随围栏平行偏转，门内保留 0.80 米台地、红砖内坡与门外 3.2 米短坡；GOGO 主楼西端退至明德路路口以东（对照 170009 转角视角），明德东侧车行道与远侧人行道保持贯通。第四轮按反馈把东门移到明德东侧围栏、拐角 C 北约 17.3 米处：门洞沿南北向、正面朝东，出门即明德路，斜对 GOGO 西端与南侧停车场；拐角 C 补回连续围栏，进校坡道与门内广场改为东西向（西低东高，0.80 米台地、22 米红砖内坡），门卫室贴门南柱，门外 3.2 米 1:4 坡道下到明德路人行道。新增 [朝东门楼正面](../atelier/eastgate-front.jpg) 机位。
 
 GOGO 南侧停车场另有专用机位：[GOGO · 南侧停车场](../atelier/gogo-parking.jpg)。2027-01-02 按实拍把 GOGO 主楼与翼楼后退 13 米，在楼前布置 32 个垂直车位（16 + 16，正门留 14 米斑马线）、5.8 米车行通道与 1.9 米楼前人行道，东段开口设一进一出道闸、蓝色 P / 汽车出入口 / 无障碍停车位指示牌，小食亭移到道闸东侧。
+
+同日按 `170009 / 170131 / 171501` 三张实拍重做 GOGO 一期立面，西→东顺序与照片一致：米黄竖格栅酒店新翼（BANANA FUN HOTEL、彩色 GOGO + 蓝竖「新天地」、红花猫 KTV、79 元 / 江南小炒竖幅，西端山墙 YBOX KTV）、绿玻璃裙楼（manfen 满纷面包、McDonald's，屋顶「2027 咩都OK」卡通大牌）、橙砖 M 标墙与粉紫卡通主入口（金框 LED 屏、下方 GOGO 门廊）、深色大跨雨棚（檐口彩色 GOGO + 蓝竖「新天地」）、两块蓝色哈尔斯 75 折饮料广告牌，东端二期保留金逸影城 / J-hotel 简化体量。广告与卡通美陈（羊、烟花、卡通猫脸、饮料杯）用彩色板、贴片和可读文字简化表达，不画具体形象。相关机位见 [北面商圈](../atelier/eastgate-north.jpg)、[南侧停车场](../atelier/gogo-parking.jpg)、[明德东侧围栏](../atelier/eastgate-mingde.jpg)。同日再按 OSM 实测尺度补全 GOGO 完整体量：一期进深由 32 米扩至 73 米、二期由 38 米扩至 59 米，z 104–112 加 8 米宽玻璃「西街」连廊；体量内做两个带玻璃天窗的天井中庭与一条玻璃拱顶室内街，屋顶设停车场、设备机房和女儿墙，四周立面延续米黄条砖与底层玻璃商铺，把红框内原草地树林整片填成建筑。新增 [GOGO · 完整体量鸟瞰](../atelier/gogo-aerial.jpg) 机位。
 
 ## 复查通行
 
